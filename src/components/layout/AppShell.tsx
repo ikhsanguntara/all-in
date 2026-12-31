@@ -1,0 +1,556 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  Activity,
+  BarChart3,
+  Boxes,
+  Building2,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  Columns3,
+  FileSpreadsheet,
+  FolderKanban,
+  Hammer,
+  Images,
+  LayoutDashboard,
+  LogOut,
+  PackageCheck,
+  Settings,
+  SlidersHorizontal,
+  User,
+  Users,
+} from "lucide-react";
+import { logoutAction } from "@/app/actions/auth";
+import {
+  ADMIN_ROLES,
+  MANAGER_ROLES,
+  USER_ROLE_LABELS,
+  WAREHOUSE_ROLES,
+  type UserRole,
+} from "@/lib/constants";
+
+interface AppShellProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: UserRole;
+  };
+  activeProjectId?: string;
+  projectName?: string;
+  children: React.ReactNode;
+}
+
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+export function AppShell({
+  user,
+  activeProjectId,
+  projectName,
+  children,
+}: AppShellProps) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentView = searchParams.get("view");
+  const isSupervisor = user.role === "SUPERVISOR";
+
+  const mainLinks = [
+    {
+      href: "/dashboard",
+      label: "Proyek",
+      icon: FolderKanban,
+      visible: true,
+    },
+  ];
+
+  const projectLinks = [
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}` : "#",
+      label: "Overview",
+      icon: LayoutDashboard,
+      match: () => pathname === `/projects/${activeProjectId}`,
+      visible: true,
+    },
+    {
+      href: activeProjectId
+        ? `/projects/${activeProjectId}/tasks?view=table`
+        : "#",
+      label: "Tabel BOQ",
+      icon: CalendarDays,
+      match: () =>
+        pathname === `/projects/${activeProjectId}/tasks` &&
+        (!currentView || currentView === "table"),
+      visible: true,
+    },
+    {
+      href: activeProjectId
+        ? `/projects/${activeProjectId}/tasks?view=gantt`
+        : "#",
+      label: "Gantt Chart",
+      icon: BarChart3,
+      match: () =>
+        pathname === `/projects/${activeProjectId}/tasks` &&
+        currentView === "gantt",
+      visible: true,
+    },
+    {
+      href: activeProjectId
+        ? `/projects/${activeProjectId}/tasks?view=kanban`
+        : "#",
+      label: "Kanban",
+      icon: Columns3,
+      match: () =>
+        pathname === `/projects/${activeProjectId}/tasks` &&
+        currentView === "kanban",
+      visible: true,
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/tracker` : "#",
+      label: "Tracker & Kurva S",
+      icon: Activity,
+      match: () => pathname === `/projects/${activeProjectId}/tracker`,
+      visible: user.role !== "SUPERVISOR",
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/materials` : "#",
+      label: "Material & Kirim",
+      icon: PackageCheck,
+      match: () => pathname === `/projects/${activeProjectId}/materials`,
+      visible: true,
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/workshop` : "#",
+      label: "Produksi Workshop",
+      icon: Hammer,
+      match: () => pathname === `/projects/${activeProjectId}/workshop`,
+      visible: user.role !== "SUPERVISOR",
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/photos` : "#",
+      label: "Dokumentasi",
+      icon: Images,
+      match: () => pathname === `/projects/${activeProjectId}/photos`,
+      visible: true,
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/import` : "#",
+      label: "Import BOQ",
+      icon: FileSpreadsheet,
+      match: () => pathname === `/projects/${activeProjectId}/import`,
+      visible: MANAGER_ROLES.includes(user.role),
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/settings` : "#",
+      label: "Settings Proyek",
+      icon: Settings,
+      match: () => pathname === `/projects/${activeProjectId}/settings`,
+      visible: MANAGER_ROLES.includes(user.role),
+    },
+  ].filter((item) => item.visible);
+
+  const companyLinks = [
+    {
+      href: "/catalog",
+      label: "Katalog Material",
+      icon: Boxes,
+      visible: WAREHOUSE_ROLES.includes(user.role),
+    },
+    {
+      href: "/users",
+      label: "User & Role",
+      icon: Users,
+      visible: ADMIN_ROLES.includes(user.role),
+    },
+    {
+      href: "/params",
+      label: "Master Parameter",
+      icon: SlidersHorizontal,
+      visible: ADMIN_ROLES.includes(user.role),
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      icon: Settings,
+      visible: ADMIN_ROLES.includes(user.role),
+    },
+  ].filter((item) => item.visible);
+
+  // Build Breadcrumbs dynamically from pathname & view
+  const breadcrumbs: BreadcrumbItem[] = [{ label: "Proyek", href: "/dashboard" }];
+  if (pathname === "/projects/new") {
+    breadcrumbs.push({ label: "Buat Proyek Baru" });
+  } else if (pathname.startsWith("/catalog")) {
+    breadcrumbs[0] = { label: "Katalog Material" };
+  } else if (pathname.startsWith("/users")) {
+    breadcrumbs[0] = { label: "User & Role" };
+  } else if (pathname.startsWith("/params")) {
+    breadcrumbs[0] = { label: "Master Parameter" };
+  } else if (pathname.startsWith("/settings")) {
+    breadcrumbs[0] = { label: "Settings" };
+  } else if (activeProjectId) {
+    breadcrumbs.push({
+      label: projectName || "Detail Proyek",
+      href: `/projects/${activeProjectId}`,
+    });
+    if (pathname === `/projects/${activeProjectId}`) {
+      breadcrumbs.push({ label: "Overview" });
+    } else if (pathname.endsWith("/tasks")) {
+      const viewLabel =
+        currentView === "gantt"
+          ? "Gantt Chart"
+          : currentView === "kanban"
+            ? "Kanban"
+            : "Tabel BOQ";
+      breadcrumbs.push({ label: viewLabel });
+    } else if (pathname.endsWith("/tracker")) {
+      breadcrumbs.push({ label: "Tracker & Kurva S" });
+    } else if (pathname.endsWith("/materials")) {
+      breadcrumbs.push({ label: "Material & Kirim" });
+    } else if (pathname.endsWith("/workshop")) {
+      breadcrumbs.push({ label: "Produksi Workshop" });
+    } else if (pathname.endsWith("/photos")) {
+      breadcrumbs.push({ label: "Dokumentasi" });
+    } else if (pathname.endsWith("/import")) {
+      breadcrumbs.push({ label: "Import BOQ" });
+    } else if (pathname.endsWith("/settings")) {
+      breadcrumbs.push({ label: "Settings Proyek" });
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen w-full bg-zinc-950 text-zinc-100">
+      {/* Desktop Sidebar (OWNER & WAREHOUSE) */}
+      {!isSupervisor && (
+        <aside
+          className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-zinc-800 bg-zinc-900/60 transition-all duration-200 md:flex ${
+            isCollapsed ? "w-[72px]" : "w-64"
+          }`}
+        >
+          <div className="flex h-16 items-center justify-between border-b border-zinc-800 px-4">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2.5 overflow-hidden"
+              title="All Interior Ops"
+            >
+              <Building2 className="h-5 w-5 shrink-0 text-amber-400" />
+              {!isCollapsed && (
+                <span className="truncate text-sm font-semibold tracking-tight">
+                  All Interior Ops
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsCollapsed((prev) => !prev)}
+              aria-label={isCollapsed ? "Perlebar sidebar" : "Kecilkan sidebar"}
+              className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+            >
+              {isCollapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronLeft className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+            <div className="space-y-1">
+              {mainLinks.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={isCollapsed ? item.label : undefined}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      isActive
+                        ? "border border-amber-500/30 bg-amber-500/15 text-amber-300"
+                        : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100"
+                    } ${isCollapsed ? "justify-center" : ""}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!isCollapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1">
+              {!isCollapsed && (
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  {activeProjectId
+                    ? "Menu Proyek"
+                    : "Menu Proyek (Pilih Proyek)"}
+                </p>
+              )}
+              {projectLinks.map((item) => {
+                const Icon = item.icon;
+                const disabled = !activeProjectId;
+                if (disabled) {
+                  return (
+                    <div
+                      key={item.label}
+                      title={isCollapsed ? item.label : undefined}
+                      className={`flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 ${
+                        isCollapsed ? "justify-center" : ""
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {!isCollapsed && (
+                        <span className="truncate">{item.label}</span>
+                      )}
+                    </div>
+                  );
+                }
+                const isActive = item.match();
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    title={isCollapsed ? item.label : undefined}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      isActive
+                        ? "border border-amber-500/30 bg-amber-500/15 text-amber-300"
+                        : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100"
+                    } ${isCollapsed ? "justify-center" : ""}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!isCollapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 border-t border-zinc-800 pt-3">
+              {!isCollapsed && (
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  Perusahaan
+                </p>
+              )}
+              {companyLinks.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={isCollapsed ? item.label : undefined}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      isActive
+                        ? "border border-amber-500/30 bg-amber-500/15 text-amber-300"
+                        : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100"
+                    } ${isCollapsed ? "justify-center" : ""}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!isCollapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="border-t border-zinc-800 p-3">
+            <div
+              className={`flex items-center gap-2.5 ${
+                isCollapsed ? "justify-center" : "mb-3 px-1"
+              }`}
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-xs font-bold text-amber-300">
+                {user.name[0]?.toUpperCase() ?? "U"}
+              </div>
+              {!isCollapsed && (
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-zinc-100">
+                    {user.name}
+                  </p>
+                  <p className="truncate text-xs text-zinc-400">
+                    {USER_ROLE_LABELS[user.role]}
+                  </p>
+                </div>
+              )}
+            </div>
+            {!isCollapsed && (
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Keluar
+                </button>
+              </form>
+            )}
+          </div>
+        </aside>
+      )}
+
+      {/* Right Column: Sticky Topbar (Breadcrumb) + Full-Width Main */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950/90 px-4 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            {isSupervisor && (
+              <Link
+                href="/dashboard"
+                className="mr-1 flex shrink-0 items-center gap-2 md:hidden"
+              >
+                <Building2 className="h-5 w-5 text-amber-400" />
+              </Link>
+            )}
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-1.5 text-sm"
+            >
+              {breadcrumbs.map((crumb, index) => {
+                const isLast = index === breadcrumbs.length - 1;
+                return (
+                  <div
+                    key={`${crumb.label}-${index}`}
+                    className="flex min-w-0 items-center gap-1.5"
+                  >
+                    {index > 0 && (
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
+                    )}
+                    {crumb.href && !isLast ? (
+                      <Link
+                        href={crumb.href}
+                        className="truncate text-zinc-400 transition hover:text-zinc-100"
+                      >
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span
+                        className={`truncate ${
+                          isLast
+                            ? "font-semibold text-zinc-100"
+                            : "text-zinc-400"
+                        }`}
+                      >
+                        {crumb.label}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="hidden rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 sm:inline-block">
+              {user.name} ·{" "}
+              <span className="text-amber-300">
+                {USER_ROLE_LABELS[user.role]}
+              </span>
+            </span>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                aria-label="Keluar"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        {/* Mobile Nav for OWNER/WAREHOUSE */}
+        {!isSupervisor && (
+          <nav className="flex gap-1 overflow-x-auto border-b border-zinc-800 bg-zinc-900/40 px-4 py-2 md:hidden">
+            {[...mainLinks, ...companyLinks].map((item) => {
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium ${
+                    isActive
+                      ? "bg-amber-500 text-zinc-950"
+                      : "bg-zinc-800/70 text-zinc-300"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Full-Width Content Container */}
+        <main
+          className={`w-full flex-1 p-4 sm:p-6 ${
+            isSupervisor && activeProjectId ? "pb-20 md:pb-6" : ""
+          }`}
+        >
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Nav for SUPERVISOR inside an active project */}
+      {isSupervisor && activeProjectId && (
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-800 bg-zinc-900/95 backdrop-blur md:hidden">
+          <Link
+            href={`/projects/${activeProjectId}/tasks`}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
+              pathname.startsWith(`/projects/${activeProjectId}/tasks`)
+                ? "text-amber-400"
+                : "text-zinc-400"
+            }`}
+          >
+            <ClipboardCheck className="h-4 w-4" />
+            Tugas
+          </Link>
+          <Link
+            href={`/projects/${activeProjectId}/materials`}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
+              pathname.startsWith(`/projects/${activeProjectId}/materials`)
+                ? "text-amber-400"
+                : "text-zinc-400"
+            }`}
+          >
+            <PackageCheck className="h-4 w-4" />
+            Terima
+          </Link>
+          <Link
+            href={`/projects/${activeProjectId}/photos`}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
+              pathname.startsWith(`/projects/${activeProjectId}/photos`)
+                ? "text-amber-400"
+                : "text-zinc-400"
+            }`}
+          >
+            <Images className="h-4 w-4" />
+            Galeri
+          </Link>
+          <Link
+            href="/dashboard"
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
+              pathname === "/dashboard" ? "text-amber-400" : "text-zinc-400"
+            }`}
+          >
+            <User className="h-4 w-4" />
+            Proyek
+          </Link>
+        </nav>
+      )}
+    </div>
+  );
+}

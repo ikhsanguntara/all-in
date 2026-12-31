@@ -1,0 +1,143 @@
+# Progress & Acuan Antar Task — All Interior Ops
+
+Dokumen ini mencatat hasil setiap fase/task, file acuan bersama, keputusan teknis, dan hasil verifikasi agar task berikutnya selalu merujuk ke logic yang sudah ada tanpa duplikasi.
+
+---
+
+## Fase 0 — Fondasi Repo, Database & Docker (Selesai dengan Catatan DB/Docker)
+
+### Yang Dibuat
+- **Aturan & Memori Repo:** `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `PROGRESS.md`.
+- **Konfigurasi Next.js & Package:** `package.json` (`all-interior-ops`, scripts `db:generate`, `db:migrate`, `db:seed`), `next.config.ts` (`output: 'standalone'`, `serverExternalPackages: ['sharp']`), `src/app/layout.tsx` (font `Inter`, `lang="id"`), `src/app/page.tsx`.
+- **Shared Foundation (`src/lib/`):**
+  - `src/lib/env.ts` — `getEnv()` validasi Zod *fail-fast* (`DATABASE_URL`, `SESSION_SECRET` min 32 char, `COOKIE_SECURE`, `UPLOAD_DIR`, `NODE_ENV`), tanpa fallback dummy.
+  - `src/lib/db.ts` — `getDb()` singleton `PrismaClient` yang memanggil `getEnv()`.
+  - `src/lib/constants.ts` — seluruh enum kanonik & label Bahasa Indonesia (`USER_ROLES`, `PROJECT_STATUSES`, `WORK_SHIFTS`, `PROJECT_MEMBER_ROLES`, `PERMIT_TYPES`, `PERMIT_STATUSES`, `TASK_STATUSES`, `KANBAN_COLUMNS`, `TASK_ORIGINS`, `SUPPLY_BY_OPTIONS`, `DELIVERY_STATUSES`, `DELIVERY_ITEM_CONDITIONS`, `GATE_PASS_STATUSES`, `STOCK_MOVEMENT_SCOPES`, `STOCK_MOVEMENT_TYPES`, `ATTACHMENT_ENTITY_TYPES`, `ATTACHMENT_STAGES`, batas upload 5 MB, prefix `SJ-AI`).
+  - `src/lib/formatters.ts` — `formatDateId`, `formatShortDateId`, `formatDateTimeId`, `formatPct`, `formatQty`, `formatDeliveryCode` (`SJ-AI-YYYYMM-XXXX`), `formatOpeningCountdown` (`H-X` / `Hari H` / `H+X`), `sanitizeExcelCell`.
+  - `src/lib/calculations.ts` — `calculateIsOverdue`, `calculateTaskEffectiveWeight`, `calculateProjectProgressSummary`, `buildSCurveSeries` (minggu kosong aktual = `null`), `resolveNextTaskStatus`, `canDragTaskToStatus`.
+- **Database & Seed:**
+  - `prisma/schema.prisma` — skema relasional lengkap 18 model + enum sesuai `master-blueprint-pm-ops.md`.
+  - `prisma/migrations/0001_init/migration.sql` + `migration_lock.toml` — migrasi awal PostgreSQL termasuk `CHECK (central_stock_qty >= 0)` pada `materials` dan `CHECK (site_stock_qty >= 0)` pada `project_materials`.
+  - `prisma/seed.ts` — seed minimal khusus bootstrap akun `OWNER` awal dari env (`OWNER_NAME`, `OWNER_EMAIL`, `OWNER_PASSWORD`), validasi Zod *fail-fast*.
+- **Healthcheck & Containerization:**
+  - `src/app/api/health/route.ts` — `GET /api/health` cek koneksi DB via `SELECT 1`, kembalikan `200 OK` jika terhubung atau `503` jika gagal (tanpa fallback palsu).
+  - `Dockerfile` (multi-stage `node:20-bookworm-slim`, `standalone`, non-root user `nextjs`, `/data/uploads`).
+  - `docker-compose.yml` (`postgres:16-alpine` + `app`, volume terpisah `pgdata` & `uploads_data`, healthcheck).
+  - `.env.example` & `README.md`.
+
+### Acuan untuk Fase Berikutnya (Fase 1)
+- Gunakan `getEnv()` dari `src/lib/env.ts` dan `getDb()` dari `src/lib/db.ts`.
+- Gunakan `USER_ROLES` dan konstanta dari `src/lib/constants.ts`.
+- Tabel `users` dan `sessions` sudah tersedia di `prisma/schema.prisma` untuk implementasi session cookie opaque token (`COOKIE_SECURE` dari `getEnv().COOKIE_SECURE`).
+
+---
+
+## Fase 1 — Autentikasi, Session DB & RBAC (Selesai, 0 Error)
+
+### Yang Dibuat
+- **Auth & RBAC Server (`src/lib/auth.ts`, `src/proxy.ts`):**
+  - Cookie opaque `aio_session` (`HttpOnly`, `SameSite=Lax`, `Secure` via `COOKIE_SECURE`) dengan token di-hash HMAC-SHA256 di tabel `sessions`.
+  - Helper: `createSession`, `revokeCurrentSession`, `revokeAllUserSessions`, `getSession`, `requireAuth`, `requireRole`, `requireProjectAccess`, `requirePageAuth`, `requirePageRole`, `resolvePostLoginRedirect`, `AuthError`.
+  - `src/proxy.ts` (Next.js 16 Proxy) untuk redirect cepat `307 -> /login` pada route terproteksi saat cookie belum ada.
+- **Validators & Server Actions:**
+  - `src/lib/validators/auth.ts` (`loginSchema`) & `src/lib/validators/users.ts` (`createUserSchema`, `updateUserSchema`, `resetUserPasswordSchema`, `toggleUserStatusSchema`).
+  - `src/app/actions/auth.ts` (`loginAction`, `logoutAction`) & `src/app/actions/users.ts` (`createUserAction`, `updateUserAction`, `toggleUserStatusAction`, `resetUserPasswordAction` — dengan revoke session otomatis saat nonaktif/ubah role/reset password + `audit_logs`).
+- **UI & Halaman:**
+  - `src/app/page.tsx` (redirect berdasarkan session & role), `src/app/login/page.tsx` + `src/components/auth/LoginForm.tsx`, `src/app/forbidden/page.tsx`.
+  - `src/components/layout/AppShell.tsx` (Sidebar Desktop `OWNER`/`WAREHOUSE`, Mobile Header, Bottom Nav `SUPERVISOR` pada proyek aktif).
+  - `src/app/settings/page.tsx` + `loading.tsx` + `src/components/settings/UserManagementPanel.tsx` (khusus `OWNER`).
+  - `src/app/dashboard/page.tsx` + `loading.tsx`, `src/app/catalog/page.tsx`, `src/app/projects/[projectId]/page.tsx`.
+
+### Acuan untuk Fase Berikutnya (Fase 2)
+- Semua Server Action & API Route terproteksi wajib memanggil `requireAuth()`, `requireRole(...)`, dan `requireProjectAccess(session, projectId)` dari `src/lib/auth.ts`.
+- Semua halaman baru gunakan `AppShell` dari `src/components/layout/AppShell.tsx` serta pola 4 state (`Loading`, `Empty`, `Error`, `Data`).
+
+---
+
+## Fase 2 — Master Data: Material, Tukang, & Proyek (Selesai, 0 Error)
+
+### Yang Dibuat
+- **Helpers & Validators:**
+  - `src/lib/action-utils.ts` (`ActionResult<T>`, `handleActionError`).
+  - `src/lib/weeks.ts` (`generateProjectWeeks` — membentuk `W1..Wn` dari rentang tanggal proyek).
+  - `src/lib/validators/projects.ts`, `src/lib/validators/materials.ts`, `src/lib/validators/workers.ts`.
+- **Server Actions (`src/app/actions/`):**
+  - `projects.ts` (`createProjectAction`, `updateProjectAction`, `upsertProjectMemberAction`, `removeProjectMemberAction`, `deleteProjectAction` dengan konfirmasi nama proyek).
+  - `materials.ts` (`createMaterialAction`, `updateMaterialAction`, `toggleMaterialStatusAction` dengan validasi SKU unik).
+  - `workers.ts` (`createWorkerAction`, `updateWorkerAction`, `toggleWorkerStatusAction` terisolasi `projectId`).
+- **Shared Components & Halaman:**
+  - `src/components/projects/ProjectForm.tsx` (`mode="create" | "edit"`), `src/components/projects/ProjectTabs.tsx`, `src/components/projects/ProjectListClient.tsx`, `src/components/projects/ProjectSettingsPanel.tsx`.
+  - `src/components/catalog/MaterialCatalogPanel.tsx`.
+  - Halaman: `/dashboard` (search & filter status + CTA Buat Proyek), `/projects/new`, `/projects/[projectId]` (Overview + ringkasan minggu `W1..Wn`), `/projects/[projectId]/settings`, `/catalog` + `loading.tsx`.
+- **Tema UI:** Architectural Slate & Warm Brass (`#09090B` / `#18181B` / `#F59E0B`).
+
+### Acuan untuk Fase Berikutnya (Fase 3)
+- Gunakan `ActionResult` & `handleActionError` dari `src/lib/action-utils.ts`.
+- Perluas `ProjectTabs` di `src/components/projects/ProjectTabs.tsx` saat menambah tab `Material & Kirim` (`/projects/[projectId]/materials`) di Fase 3.
+- Katalog material (`materials`) dan tukang (`workers`) sudah siap direferensikan oleh modul Surat Jalan & Tugas.
+
+### Hasil Verifikasi Fase 2
+- `npx tsc --noEmit`, `npm run lint`, `npm run build`: **Lulus (0 error)**.
+- `docker compose up -d --build app`: **Lulus**, container `all-interior-ops-app` berjalan (`healthy`) di `http://localhost:3000`.
+- Uji `GET /api/health` -> `200`; akses unauthenticated `/dashboard`, `/projects/new`, `/catalog`, `/settings` -> `307 -> /login`.
+- Uji `generateProjectWeeks` (`W1,W2,W3`) dan validasi Zod (`endDate < startDate` ditolak, `minStock < 0` ditolak): **Lulus**.
+- **Catatan:** Uji UI interaktif browser Fase 2 sempat dibatalkan saat berjalan, sehingga verifikasi Fase 2 dijamin melalui build produksi, Docker runtime, endpoint check, dan unit check validator/generator.
+
+---
+
+## Fase 3 – Fase 6 — Gudang, Surat Jalan Atomik, Upload Foto `sharp`, Tugas (Tabel/Gantt/Kanban), Tracker/Kurva S, Galeri, Mobile Supervisor, & Export Excel (Selesai, 0 Error)
+
+### Yang Dibuat
+- **Fase 3 (Upload Aman, Stok & Surat Jalan Atomik):**
+  - `src/app/api/uploads/route.ts` (`POST /api/uploads` — validasi `entityId` milik `projectId`, batas 5 MB, verifikasi magic bytes `sharp().metadata()`, auto-rotate EXIF, resize max `1600px`, WebP, UUID, simpan `/data/uploads/projects/{projectId}/...`) & `src/app/api/files/[id]/route.ts` (`GET /api/files/[id]` — cek session + `requireProjectAccess` + cegah path traversal + `X-Content-Type-Options: nosniff`).
+  - `src/components/shared/PhotoUploader.tsx` (kamera HP `capture="environment"` + preview + stage).
+  - `src/lib/validators/deliveries.ts` & `src/app/actions/deliveries.ts` (`adjustCentralStockAction`, `adjustProjectStockAction`, `createDeliveryAction`, `markDeliveryReadyAction`, `shipDeliveryAction` dengan conditional SQL `WHERE central_stock_qty >= qty` & idempoten, `cancelDeliveryAction` retur otomatis jika `SHIPPED`, `receiveDeliveryAction` wajib foto `RECEIPT` per item barang + tambah `siteStockQty`).
+  - `src/components/materials/ProjectMaterialsPanel.tsx` & `src/app/projects/[projectId]/materials/page.tsx` (side-by-side foto `DISPATCH` vs `RECEIPT`, form terima barang, riwayat mutasi).
+- **Fase 4 & 5 (Tugas, Gantt, Kanban, Kurva S, Galeri, Permit, Shift, Import BOQ, Mobile Bottom Nav):**
+  - `src/components/shared/SCurveChart.tsx` (`recharts`, `compact` & penuh, `connectNulls={false}` untuk minggu kosong) & `src/components/shared/ItemDetailDrawer.tsx` (update progres + `PhotoUploader` + Review Owner).
+  - `src/lib/validators/tasks.ts`, `src/app/actions/tasks.ts`, `src/app/actions/permits.ts`.
+  - `src/components/tasks/ProjectTasksPanel.tsx` & `src/app/projects/[projectId]/tasks/page.tsx` (Tabel BOQ | Gantt read-only | Kanban 5 kolom `@dnd-kit/core`).
+  - `src/app/api/imports/boq/route.ts`, `src/components/tasks/ProjectImportPanel.tsx`, `src/app/projects/[projectId]/import/page.tsx` (download template, parse `.xlsx`, normalisasi bobot ke 100%, batch commit).
+  - `src/components/tracker/ProjectTrackerPanel.tsx` & `src/app/projects/[projectId]/tracker/page.tsx` (Kurva S, Analisis Deviasi kategori, Rekap Shift Harian/Malam, Riwayat Progres).
+  - `src/components/photos/ProjectPhotosPanel.tsx` & `src/app/projects/[projectId]/photos/page.tsx` (Galeri terpadu + filter stage + toggle `isClientVisible`).
+  - `src/components/projects/ProjectTabs.tsx` (6 tab proyek) & `src/components/layout/AppShell.tsx` (Mobile Bottom Nav `SUPERVISOR` -> `Tugas | Terima | Galeri | Proyek`).
+- **Fase 6 (Dashboard KPI, Overview Lengkap, Export Excel Aman, Backup NAS):**
+  - `src/app/api/exports/stock/route.ts`, `src/app/api/exports/deliveries/route.ts`, `src/app/api/exports/projects/[projectId]/schedule/route.ts`, `src/app/api/exports/projects/[projectId]/template/route.ts` (`exceljs` + `sanitizeExcelCell`).
+  - `src/components/projects/ProjectPermitsSection.tsx`, `src/app/projects/[projectId]/page.tsx` (Overview lengkap), `src/app/dashboard/page.tsx` (KPI global `OWNER`/`WAREHOUSE`), `scripts/backup.sh`.
+
+### Hasil Verifikasi Fase 3–6
+- `npx tsc --noEmit`, `npm run lint`, `npm run build`: **Lulus (0 error)**.
+- `docker compose up -d --build app`: **Lulus**, seluruh 21 route aplikasi terbangun & container berjalan (`healthy`) di `http://localhost:3000`.
+- Uji API & Proteksi Route pada container hidup: `GET /api/health` -> `200`; `/api/exports/stock`, `/api/exports/deliveries`, `POST /api/uploads` tanpa login -> `401`; `/projects/abc/{tasks,materials,tracker,photos}` tanpa login -> `307 -> /login`.
+- Uji Unit Logic (`calculations.ts` & `formatters.ts`): `buildSCurveSeries` minggu depan = `null`, `canDragTaskToStatus(25, 'BACKLOG') = false`, `resolveNextTaskStatus(100%) = 'REVIEW'`, `sanitizeExcelCell('=CMD()') = "'=CMD()"`, `formatDeliveryCode` = `SJ-AI-202612-0007`.
+
+### Hasil Verifikasi Fase 1
+- `npx tsc --noEmit`, `npm run lint`, `npm run build`: **Lulus (0 error)**.
+- `docker compose up -d --build app`: **Lulus**, container `all-interior-ops-app` berjalan (`healthy`).
+- Uji unauthenticated (`/`, `/dashboard`, `/settings`, `/catalog`, `/projects/abc`): semuanya `307 -> /login`; `GET /api/health`: `200 OK`.
+- Uji Browser E2E (`http://localhost:3000`):
+  - Login invalid (`wrongpass123`) menampilkan `"Email atau password salah."`.
+  - Login `OWNER` (`owner@allinterior.local`) masuk `/dashboard`, buka `/settings`, membuat akun `WAREHOUSE` (`gudang.test@allinterior.local`).
+  - Login `WAREHOUSE` masuk `/dashboard`, menu `Settings` tidak tampil, akses langsung `/settings` di-redirect ke `/forbidden` (`Akses Ditolak (403)`).
+  - Viewport mobile `375x812` bersih tanpa console error / horizontal overflow.
+  - `OWNER` menonaktifkan `Gudang Test` -> status `Nonaktif` & `0 sesi` (seluruh sesi dicabut).
+
+### Hasil Verifikasi Fase 0
+- `npx prisma validate` & `npx prisma generate`: **Lulus (0 error)**.
+- `npx tsc --noEmit`: **Lulus (0 error)**.
+- `npm run lint`: **Lulus (0 error)**.
+- `npm run build`: **Lulus (0 error)**, menghasilkan `.next/standalone` dan route `/`, `/_not-found`, `/api/health`.
+- `npx tsx prisma/seed.ts` (tanpa env): **Teruji fail-fast**, menolak eksekusi dengan error Zod jelas.
+- `GET /api/health` pada `.next/standalone/server.js` (tanpa env/DB): **Teruji fail-fast**, mengembalikan `HTTP 503` (`database: "disconnected"`).
+- `docker compose up -d --build`: **Lulus**, container `all-interior-ops-db` (`postgres:16-alpine`) & `all-interior-ops-app` (`node:20-bookworm-slim` non-root) berjalan dan `healthy`.
+- `docker compose exec -T app npx prisma migrate deploy`: **Lulus**, migrasi `0001_init` (beserta `CHECK` constraint stok) sukses diterapkan.
+- `docker compose exec -T app npm run db:seed`: **Lulus**, akun `OWNER` awal (`owner@allinterior.local`) terbuat.
+- `GET http://localhost:3000/api/health`: **Lulus (`200 OK`)**, mengembalikan `{"status":"ok","database":"connected"}`.
+
+### Master Parameter (`param_groups` & `params`)
+- **Skema & Migrasi:** `prisma/schema.prisma` (`ParamGroup`, `Param` dengan unique `(groupId, code)` & index `[groupId, isActive, sortOrder]`), migrasi `prisma/migrations/0005_param_master/migration.sql`.
+- **Validasi, Query & Server Actions:** `src/lib/validators/params.ts`, `src/lib/params.ts` (`getActiveParamsByGroup`), `src/app/actions/params.ts` (`createParamGroupAction`, `updateParamGroupAction`, `toggleParamGroupStatusAction`, `createParamAction`, `updateParamAction`, `toggleParamStatusAction` — guarded `requireAuth()` + `requireRole(session, ADMIN_ROLES)` + `audit_logs`).
+- **UI Modal & Integrasi Dropdown:**
+  - `src/components/params/ParamMasterPanel.tsx`, `src/app/params/page.tsx`, `src/app/params/loading.tsx`, menu `Master Parameter` di `src/components/layout/AppShell.tsx`, dan guard `/params/:path*` di `src/proxy.ts`.
+  - Dropdown dinamis via `getActiveParamsByGroup`: `UNIT_SATUAN` (`MaterialCatalogPanel`, `WorkshopPanel`), `KATEGORI_PROYEK` & `TIPE_PROYEK` (`ProjectForm`), `KEAHLIAN_TUKANG` (`ProjectSettingsPanel`).
+- **Verifikasi:** `npx prisma generate`, `npx tsc --noEmit`, `npm run lint` (0 error), `npm run build` (27 routes), `docker compose up -d --build app`, `npx prisma migrate deploy` (`0005_param_master`), seed 4 grup awal (`KATEGORI_PROYEK`: 5, `KEAHLIAN_TUKANG`: 8, `TIPE_PROYEK`: 3, `UNIT_SATUAN`: 13), `GET /api/health` (`200`), `GET /params` unauthenticated (`307 -> /login`), `GET /params` authenticated (`200`).

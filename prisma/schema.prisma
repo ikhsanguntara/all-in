@@ -1,0 +1,579 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OWNER
+  PM
+  SUPERVISOR
+  WAREHOUSE
+  PURCHASING
+  WORKSHOP
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  DELAYED
+  COMPLETED
+  MAINTENANCE
+  ARCHIVED
+}
+
+enum WorkShift {
+  NIGHT
+  DAY
+}
+
+enum ProjectMemberRole {
+  PM
+  SUPERVISOR
+  FOREMAN
+  VIEWER
+}
+
+enum PermitType {
+  WORK_PERMIT
+  LOADING_GATE_PASS
+  K3_INSURANCE
+  FITOUT_DEPOSIT
+  HOARDING
+  TESTCOM_MEP
+  AS_BUILT
+  DEEP_CLEANING
+  OTHER
+}
+
+enum PermitStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  EXPIRED
+}
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+  HOLD
+}
+
+enum TaskOrigin {
+  BASE
+  VO
+}
+
+enum SupplyBy {
+  CONTRACTOR
+  OWNER_SBO
+  SUBCON
+}
+
+enum DeliveryStatus {
+  REQUESTED
+  READY
+  SHIPPED
+  RECEIVED
+  CANCELLED
+}
+
+enum DeliveryItemCondition {
+  OK
+  DAMAGED
+  PARTIAL
+}
+
+enum GatePassStatus {
+  NOT_NEEDED
+  REQUESTED
+  APPROVED
+}
+
+enum StockMovementScope {
+  CENTRAL
+  PROJECT_SITE
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUST
+}
+
+enum AttachmentEntityType {
+  DELIVERY_DOC
+  DELIVERY_ITEM
+  TASK_PROGRESS
+  PERMIT_DOC
+  WORKSHOP_ITEM
+}
+
+enum WorkshopItemStatus {
+  SHOP_DRAWING
+  IN_PRODUCTION
+  FINISHING
+  QC_WORKSHOP
+  REVISION
+  READY_TO_SHIP
+  SHIPPED
+}
+
+enum AttachmentStage {
+  DISPATCH
+  RECEIPT
+  BEFORE
+  PROGRESS
+  AFTER
+  ISSUE
+  SAMPLE
+  PERMIT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  sessions           Session[]
+  projectMemberships ProjectMember[]
+  dailyShiftLogs     DailyShiftLog[]
+  stockMovements     StockMovement[]
+  deliveriesCreated  Delivery[]        @relation("DeliveryCreator")
+  deliveriesReceived Delivery[]        @relation("DeliveryReceiver")
+  workerProfiles     Worker[]
+  progressLogs       TaskProgressLog[]
+  attachments        Attachment[]
+  auditLogs          AuditLog[]
+  workshopItems      WorkshopItem[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Project {
+  id                          String        @id @default(cuid())
+  name                        String
+  mallName                    String        @map("mall_name")
+  unitCode                    String        @map("unit_code")
+  location                    String
+  client                      String
+  contractor                  String
+  category                    String
+  projectType                 String        @map("project_type")
+  workShift                   WorkShift     @default(NIGHT) @map("work_shift")
+  startDate                   DateTime      @map("start_date")
+  endDate                     DateTime      @map("end_date")
+  targetOpeningDate           DateTime?     @map("target_opening_date")
+  retentionEndDate            DateTime?     @map("retention_end_date")
+  status                      ProjectStatus @default(PLANNED)
+  requireReviewBeforeDone     Boolean       @default(true) @map("require_review_before_done")
+  requirePhotoPerDeliveryItem Boolean       @default(true) @map("require_photo_per_delivery_item")
+  requireAfterPhotoToComplete Boolean       @default(true) @map("require_after_photo_to_complete")
+  createdAt                   DateTime      @default(now()) @map("created_at")
+  updatedAt                   DateTime      @updatedAt @map("updated_at")
+
+  members          ProjectMember[]
+  permits          ProjectPermit[]
+  dailyShiftLogs   DailyShiftLog[]
+  weeks            ProjectWeek[]
+  projectMaterials ProjectMaterial[]
+  stockMovements   StockMovement[]
+  deliveries       Delivery[]
+  workers          Worker[]
+  tasks            ProjectTask[]
+  progressLogs     TaskProgressLog[]
+  attachments      Attachment[]
+  auditLogs        AuditLog[]
+  workshopItems    WorkshopItem[]
+
+  @@index([status])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id          String            @id @default(cuid())
+  projectId   String            @map("project_id")
+  userId      String            @map("user_id")
+  projectRole ProjectMemberRole @map("project_role")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model ProjectPermit {
+  id         String       @id @default(cuid())
+  projectId  String       @map("project_id")
+  type       PermitType
+  title      String
+  status     PermitStatus @default(PENDING)
+  validUntil DateTime?    @map("valid_until")
+  notes      String?
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("project_permits")
+}
+
+model DailyShiftLog {
+  id                String    @id @default(cuid())
+  projectId         String    @map("project_id")
+  shiftDate         DateTime  @map("shift_date")
+  shiftType         WorkShift @map("shift_type")
+  manpowerCount     Int       @map("manpower_count")
+  manpowerBreakdown Json?     @map("manpower_breakdown")
+  summary           String
+  blockers          String?
+  createdById       String    @map("created_by_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@index([projectId, shiftDate])
+  @@map("daily_shift_logs")
+}
+
+model ProjectWeek {
+  id         String   @id @default(cuid())
+  projectId  String   @map("project_id")
+  weekNumber Int      @map("week_number")
+  label      String
+  month      String
+  startDate  DateTime @map("start_date")
+  endDate    DateTime @map("end_date")
+
+  project      Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  weeklyPlans  TaskWeeklyPlan[]
+  progressLogs TaskProgressLog[]
+
+  @@unique([projectId, weekNumber])
+  @@map("project_weeks")
+}
+
+model Material {
+  id              String   @id @default(cuid())
+  sku             String   @unique
+  name            String
+  unit            String
+  centralStockQty Decimal  @default(0) @map("central_stock_qty") @db.Decimal(12, 2)
+  minStock        Decimal  @default(0) @map("min_stock") @db.Decimal(12, 2)
+  isActive        Boolean  @default(true) @map("is_active")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  projectMaterials ProjectMaterial[]
+  stockMovements   StockMovement[]
+  deliveryItems    DeliveryItem[]
+
+  @@map("materials")
+}
+
+model ProjectMaterial {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  materialId   String   @map("material_id")
+  siteStockQty Decimal  @default(0) @map("site_stock_qty") @db.Decimal(12, 2)
+  minStock     Decimal  @default(0) @map("min_stock") @db.Decimal(12, 2)
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, materialId])
+  @@index([projectId])
+  @@map("project_materials")
+}
+
+model StockMovement {
+  id            String             @id @default(cuid())
+  projectId     String?            @map("project_id")
+  materialId    String             @map("material_id")
+  deliveryId    String?            @map("delivery_id")
+  scope         StockMovementScope
+  type          StockMovementType
+  qty           Decimal            @db.Decimal(12, 2)
+  stockAfter    Decimal            @map("stock_after") @db.Decimal(12, 2)
+  referenceNote String?            @map("reference_note")
+  createdById   String             @map("created_by_id")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  material  Material  @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  delivery  Delivery? @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  createdBy User      @relation(fields: [createdById], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([materialId, createdAt])
+  @@map("stock_movements")
+}
+
+model Delivery {
+  id             String         @id @default(cuid())
+  deliveryCode   String         @unique @map("delivery_code")
+  projectId      String         @map("project_id")
+  status         DeliveryStatus @default(REQUESTED)
+  scheduledDate  DateTime       @map("scheduled_date")
+  loadingSlot    String?        @map("loading_slot")
+  driverName     String?        @map("driver_name")
+  vehiclePlate   String?        @map("vehicle_plate")
+  gatePassStatus GatePassStatus @default(NOT_NEEDED) @map("gate_pass_status")
+  shippedAt      DateTime?      @map("shipped_at")
+  receivedAt     DateTime?      @map("received_at")
+  notes          String?
+  createdById    String         @map("created_by_id")
+  receivedById   String?        @map("received_by_id")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy      User            @relation("DeliveryCreator", fields: [createdById], references: [id])
+  receivedBy     User?           @relation("DeliveryReceiver", fields: [receivedById], references: [id])
+  items          DeliveryItem[]
+  stockMovements StockMovement[]
+
+  @@index([projectId, status])
+  @@index([projectId, scheduledDate])
+  @@map("deliveries")
+}
+
+model DeliveryItem {
+  id          String                 @id @default(cuid())
+  deliveryId  String                 @map("delivery_id")
+  materialId  String                 @map("material_id")
+  supplyBy    SupplyBy               @default(CONTRACTOR) @map("supply_by")
+  qty         Decimal                @db.Decimal(12, 2)
+  receivedQty Decimal?               @map("received_qty") @db.Decimal(12, 2)
+  condition   DeliveryItemCondition?
+  note        String?
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
+
+  @@index([deliveryId])
+  @@map("delivery_items")
+}
+
+model Worker {
+  id        String   @id @default(cuid())
+  projectId String?  @map("project_id")
+  name      String
+  phone     String?
+  specialty String
+  userId    String?  @map("user_id")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  user    User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tasks   ProjectTask[]
+
+  @@index([projectId])
+  @@map("workers")
+}
+
+model ProjectTask {
+  id                String     @id @default(cuid())
+  projectId         String     @map("project_id")
+  workerId          String?    @map("worker_id")
+  orderNo           Int        @map("order_no")
+  categoryCode      String?    @map("category_code")
+  categoryName      String     @map("category_name")
+  categorySortIndex Int        @map("category_sort_index")
+  subCategoryName   String?    @map("sub_category_name")
+  origin            TaskOrigin @default(BASE)
+  supplyBy          SupplyBy   @default(CONTRACTOR) @map("supply_by")
+  targetArrivalDate DateTime?  @map("target_arrival_date")
+  title             String
+  notes             String?
+  volume            Decimal?   @db.Decimal(12, 2)
+  unit              String?
+  weight            Decimal?   @db.Decimal(6, 2)
+  startDate         DateTime   @map("start_date")
+  endDate           DateTime   @map("end_date")
+  status            TaskStatus @default(BACKLOG)
+  kanbanOrder       Int        @default(0) @map("kanban_order")
+  progressPct       Int        @default(0) @map("progress_pct")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  project      Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  worker       Worker?           @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  weeklyPlans  TaskWeeklyPlan[]
+  progressLogs TaskProgressLog[]
+
+  @@index([projectId, categorySortIndex, orderNo])
+  @@index([projectId, status])
+  @@map("project_tasks")
+}
+
+model TaskWeeklyPlan {
+  id            String  @id @default(cuid())
+  taskId        String  @map("task_id")
+  weekId        String  @map("week_id")
+  plannedWeight Decimal @map("planned_weight") @db.Decimal(6, 2)
+
+  task ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  week ProjectWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, weekId])
+  @@map("task_weekly_plans")
+}
+
+model TaskProgressLog {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  taskId       String   @map("task_id")
+  weekId       String?  @map("week_id")
+  progressPct  Int      @map("progress_pct")
+  actualWeight Decimal? @map("actual_weight") @db.Decimal(6, 2)
+  note         String?
+  updatedById  String   @map("updated_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task      ProjectTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  week      ProjectWeek? @relation(fields: [weekId], references: [id], onDelete: SetNull)
+  updatedBy User         @relation(fields: [updatedById], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([taskId, createdAt])
+  @@map("task_progress_logs")
+}
+
+model Attachment {
+  id              String               @id @default(cuid())
+  projectId       String               @map("project_id")
+  entityType      AttachmentEntityType @map("entity_type")
+  entityId        String               @map("entity_id")
+  stage           AttachmentStage
+  isClientVisible Boolean              @default(false) @map("is_client_visible")
+  storagePath     String               @map("storage_path")
+  originalName    String               @map("original_name")
+  mimeType        String               @map("mime_type")
+  sizeBytes       Int                  @map("size_bytes")
+  caption         String?
+  uploadedById    String               @map("uploaded_by_id")
+  createdAt       DateTime             @default(now()) @map("created_at")
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploadedBy User    @relation(fields: [uploadedById], references: [id])
+
+  @@index([projectId, entityType, entityId])
+  @@index([projectId, stage])
+  @@map("attachments")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  projectId  String?  @map("project_id")
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  action     String
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  userId     String   @map("user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+model WorkshopItem {
+  id           String             @id @default(cuid())
+  projectId    String             @map("project_id")
+  code         String
+  name         String
+  spec         String
+  qty          Decimal            @db.Decimal(12, 2)
+  unit         String
+  targetDate   DateTime?          @map("target_date")
+  progressPct  Int                @default(0) @map("progress_pct")
+  status       WorkshopItemStatus @default(SHOP_DRAWING)
+  pmNote       String?            @map("pm_note")
+  workshopNote String?            @map("workshop_note")
+  createdById  String             @map("created_by_id")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@index([projectId, status])
+  @@map("workshop_items")
+}
+
+model ParamGroup {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  params Param[]
+
+  @@map("param_groups")
+}
+
+model Param {
+  id        String   @id @default(cuid())
+  groupId   String   @map("group_id")
+  code      String
+  label     String
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  group ParamGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, code])
+  @@index([groupId, isActive, sortOrder])
+  @@map("params")
+}

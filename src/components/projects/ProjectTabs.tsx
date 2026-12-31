@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Activity,
+  ClipboardList,
+  Hammer,
+  Images,
+  LayoutDashboard,
+  PackageCheck,
+  Settings,
+} from "lucide-react";
+import { MANAGER_ROLES, type UserRole } from "@/lib/constants";
+
+interface ProjectTabsProps {
+  projectId: string;
+  userRole: UserRole;
+}
+
+export function ProjectTabs({ projectId, userRole }: ProjectTabsProps) {
+  const pathname = usePathname();
+
+  const tabs = [
+    {
+      href: `/projects/${projectId}`,
+      label: "Overview",
+      icon: LayoutDashboard,
+      visible: true,
+    },
+    {
+      href: `/projects/${projectId}/tasks`,
+      label: "Tugas & Jadwal",
+      icon: ClipboardList,
+      visible: true,
+    },
+    {
+      href: `/projects/${projectId}/tracker`,
+      label: "Tracker",
+      icon: Activity,
+      visible: userRole !== "SUPERVISOR",
+    },
+    {
+      href: `/projects/${projectId}/materials`,
+      label: "Material & Kirim",
+      icon: PackageCheck,
+      visible: true,
+    },
+    {
+      href: `/projects/${projectId}/workshop`,
+      label: "Workshop",
+      icon: Hammer,
+      visible: userRole !== "SUPERVISOR",
+    },
+    {
+      href: `/projects/${projectId}/photos`,
+      label: "Dokumentasi",
+      icon: Images,
+      visible: true,
+    },
+    {
+      href: `/projects/${projectId}/settings`,
+      label: "Settings",
+      icon: Settings,
+      visible: MANAGER_ROLES.includes(userRole),
+    },
+  ].filter((t) => t.visible);
+
+  return (
+    <div className="flex gap-2 overflow-x-auto border-b border-zinc-800 pb-3 md:hidden">
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = pathname === tab.href;
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+              isActive
+                ? "border border-amber-500/30 bg-amber-500/15 text-amber-300"
+                : "border border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {tab.label}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}

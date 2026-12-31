@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# All Interior Ops
 
-## Getting Started
+Aplikasi web internal manajemen proyek **Retail Mall Fit-Out**, gudang material, surat jalan, dan dokumentasi progres lapangan.
 
-First, run the development server:
+## Persiapan Environment
+
+Salin `.env.example` menjadi `.env` dan isi seluruh nilai yang dibutuhkan (termasuk `SESSION_SECRET` minimal 32 karakter dan kredensial `OWNER_*` untuk seed awal):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Menjalankan Secara Lokal
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Pastikan PostgreSQL 16 berjalan dan `DATABASE_URL` di `.env` valid.
+2. Jalankan migrasi dan generate Prisma Client:
+   ```bash
+   npx prisma migrate deploy
+   npx prisma generate
+   ```
+3. Bootstrap akun `OWNER` awal (hanya membuat 1 akun `OWNER` dari env):
+   ```bash
+   npm run db:seed
+   ```
+4. Jalankan server development:
+   ```bash
+   npm run dev
+   ```
+5. Cek endpoint kesehatan: `GET http://localhost:3000/api/health`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Menjalankan dengan Docker / NAS
 
-## Learn More
+```bash
+docker compose up -d --build
+```
 
-To learn more about Next.js, take a look at the following resources:
+Untuk menjalankan migrasi dan seed awal di container:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+docker compose exec app npx prisma migrate deploy
+docker compose exec app npm run db:seed
+```
