@@ -1,9 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectMaterialsPanel } from "@/components/materials/ProjectMaterialsPanel";
+import { SboPanel } from "@/components/materials/SboPanel";
 import { ProjectTabs } from "@/components/projects/ProjectTabs";
 import { AuthError, requirePageAuth, requireProjectAccess } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { getActiveParamsByGroup } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +28,18 @@ export default async function ProjectMaterialsPage({
   }
 
   const db = getDb();
-  const [project, catalogMaterials, projectStocks, deliveries, attachments, movements] =
-    await Promise.all([
+  const [
+    project,
+    catalogMaterials,
+    projectStocks,
+    deliveries,
+    attachments,
+    movements,
+    workshopItems,
+    inventoryItems,
+    sboItems,
+    unitParams,
+  ] = await Promise.all([
       db.project.findUniqueOrThrow({
         where: { id: projectId },
         select: {
@@ -62,6 +74,7 @@ export default async function ProjectMaterialsPage({
           items: {
             include: {
               material: { select: { sku: true, name: true, unit: true } },
+              workshopItem: { select: { status: true } },
             },
           },
         },
@@ -70,7 +83,7 @@ export default async function ProjectMaterialsPage({
       db.attachment.findMany({
         where: {
           projectId,
-          entityType: { in: ["DELIVERY_DOC", "DELIVERY_ITEM"] },
+          entityType: { in: ["DELIVERY_DOC", "DELIVERY_ITEM", "SBO_ITEM"] },
         },
         select: {
           id: true,
@@ -90,6 +103,34 @@ export default async function ProjectMaterialsPage({
         orderBy: { createdAt: "desc" },
         take: 30,
       }),
+      db.workshopItem.findMany({
+        where: { projectId },
+        orderBy: [{ status: "asc" }, { code: "asc" }],
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          qty: true,
+          unit: true,
+          status: true,
+        },
+      }),
+      db.inventoryItem.findMany({
+        where: { isActive: true, condition: "GOOD" },
+        orderBy: { code: "asc" },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          qty: true,
+          unit: true,
+        },
+      }),
+      db.projectSboItem.findMany({
+        where: { projectId },
+        orderBy: { createdAt: "desc" },
+      }),
+      getActiveParamsByGroup("UNIT_SATUAN"),
     ]);
 
   return (
@@ -99,7 +140,7 @@ export default async function ProjectMaterialsPage({
           <h1 className="text-xl font-semibold tracking-tight">
             {project.name}
           </h1>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-zinc-500">
             {project.mallName} — Unit {project.unitCode}
           </p>
         </div>
@@ -110,6 +151,16 @@ export default async function ProjectMaterialsPage({
           projectId={project.id}
           userRole={session.user.role}
           requirePhotoPerDeliveryItem={project.requirePhotoPerDeliveryItem}
+          unitOptions={unitParams.map((u) => u.label)}
+          workshopItems={workshopItems.map((w) => ({
+            id: w.id,
+            code: w.code,
+            name: w.name,
+            qty: Number(w.qty),
+            unit: w.unit,
+            status: w.status,
+          }))}
+          inventoryItems={inventoryItems}
           catalogMaterials={catalogMaterials.map((m) => ({
             id: m.id,
             sku: m.sku,
@@ -140,12 +191,19 @@ export default async function ProjectMaterialsPage({
             notes: d.notes,
             items: d.items.map((item) => ({
               id: item.id,
+              sourceType: item.sourceType,
               materialId: item.materialId,
-              sku: item.material.sku,
-              materialName: item.material.name,
-              unit: item.material.unit,
+              workshopItemId: item.workshopItemId,
+              workshopStatus: item.workshopItem?.status ?? null,
+              sku: item.itemCode ?? item.material?.sku ?? "-",
+              materialName: item.itemName || item.material?.name || "-",
+              unit: item.itemUnit || item.material?.unit || "pcs",
               supplyBy: item.supplyBy,
               qty: Number(item.qty),
+              loadedQty:
+                item.loadedQty !== null ? Number(item.loadedQty) : null,
+              dispatchStatus: item.dispatchStatus,
+              dispatchNote: item.dispatchNote,
               receivedQty:
                 item.receivedQty !== null ? Number(item.receivedQty) : null,
               condition: item.condition,
@@ -166,6 +224,29 @@ export default async function ProjectMaterialsPage({
             createdByName: mv.createdBy.name,
             createdAt: mv.createdAt.toISOString(),
           }))}
+        />
+
+        <SboPanel
+          projectId={project.id}
+          userRole={session.user.role}
+          unitOptions={unitParams.map((p) => p.label)}
+          items={sboItems.map((s) => ({
+            id: s.id,
+            itemName: s.itemName,
+            qty: Number(s.qty),
+            unit: s.unit,
+            clientDoNumber: s.clientDoNumber,
+            receivedDate: s.receivedDate ? s.receivedDate.toISOString() : null,
+            condition: s.condition,
+            note: s.note,
+          }))}
+          attachments={attachments
+            .filter((a) => a.entityType === "SBO_ITEM")
+            .map((a) => ({
+              id: a.id,
+              entityId: a.entityId,
+              caption: a.caption,
+            }))}
         />
       </div>
     </AppShell>

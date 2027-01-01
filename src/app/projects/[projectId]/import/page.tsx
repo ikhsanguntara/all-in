@@ -43,7 +43,7 @@ export default async function ProjectImportPage({
           <h1 className="text-xl font-semibold tracking-tight">
             {project.name}
           </h1>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-zinc-500">
             {project.mallName} — Unit {project.unitCode}
           </p>
         </div>

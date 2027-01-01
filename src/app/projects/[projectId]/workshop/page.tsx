@@ -27,22 +27,32 @@ export default async function ProjectWorkshopPage({
   }
 
   const db = getDb();
-  const [project, items, attachments, unitParams] = await Promise.all([
-    db.project.findUniqueOrThrow({
-      where: { id: projectId },
-      select: { id: true, name: true, mallName: true, unitCode: true },
-    }),
-    db.workshopItem.findMany({
-      where: { projectId },
-      orderBy: [{ createdAt: "desc" }],
-    }),
-    db.attachment.findMany({
-      where: { projectId, entityType: "WORKSHOP_ITEM" },
-      select: { id: true, entityId: true, stage: true, caption: true },
-      orderBy: { createdAt: "desc" },
-    }),
-    getActiveParamsByGroup("UNIT_SATUAN"),
-  ]);
+  const [project, items, attachments, otherProjects, unitParams] =
+    await Promise.all([
+      db.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: { id: true, name: true, mallName: true, unitCode: true },
+      }),
+      db.workshopItem.findMany({
+        where: { projectId },
+        orderBy: [{ createdAt: "desc" }],
+      }),
+      db.attachment.findMany({
+        where: { projectId, entityType: "WORKSHOP_ITEM" },
+        select: { id: true, entityId: true, stage: true, caption: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      db.project.findMany({
+        where: { id: { not: projectId } },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          _count: { select: { workshopItems: true } },
+        },
+      }),
+      getActiveParamsByGroup("UNIT_SATUAN"),
+    ]);
 
   return (
     <AppShell
@@ -57,6 +67,13 @@ export default async function ProjectWorkshopPage({
           projectId={project.id}
           userRole={session.user.role}
           unitOptions={unitParams.map((p) => p.label)}
+          referenceProjects={otherProjects
+            .filter((p) => p._count.workshopItems > 0)
+            .map((p) => ({
+              id: p.id,
+              name: p.name,
+              itemCount: p._count.workshopItems,
+            }))}
           items={items.map((i) => ({
             id: i.id,
             code: i.code,

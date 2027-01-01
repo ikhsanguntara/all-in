@@ -65,8 +65,8 @@ export function ProjectPhotosPanel({
           onClick={() => setStageFilter("ALL")}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
             stageFilter === "ALL"
-              ? "bg-amber-500 text-zinc-950"
-              : "border border-zinc-800 bg-zinc-900 text-zinc-300"
+              ? "bg-zinc-900 text-white"
+              : "border border-zinc-200 bg-white text-zinc-700"
           }`}
         >
           Semua ({photos.length})
@@ -80,8 +80,8 @@ export function ProjectPhotosPanel({
               onClick={() => setStageFilter(st)}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                 stageFilter === st
-                  ? "bg-amber-500 text-zinc-950"
-                  : "border border-zinc-800 bg-zinc-900 text-zinc-300"
+                  ? "bg-zinc-900 text-white"
+                  : "border border-zinc-200 bg-white text-zinc-700"
               }`}
             >
               {ATTACHMENT_STAGE_LABELS[st]} ({count})
@@ -91,13 +91,13 @@ export function ProjectPhotosPanel({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center">
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-10 text-center">
           <Images className="mx-auto mb-2 h-8 w-8 text-zinc-500" />
-          <p className="text-sm font-medium text-zinc-200">
+          <p className="text-sm font-medium text-zinc-800">
             Belum ada foto dokumentasi pada filter ini
           </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Foto dari Surat Jalan (DISPATCH/RECEIPT) dan Progres Lapangan akan
+          <p className="mt-1 text-xs text-zinc-500">
+            Foto dari Surat Jalan (Kirim / Terima) dan Progres Lapangan akan
             otomatis terkumpul di galeri proyek ini.
           </p>
         </div>
@@ -106,7 +106,7 @@ export function ProjectPhotosPanel({
           {filtered.map((photo) => (
             <div
               key={photo.id}
-              className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50"
+              className="overflow-hidden rounded-xl border border-zinc-200 bg-white"
             >
               <a
                 href={`/api/files/${photo.id}`}
@@ -122,7 +122,7 @@ export function ProjectPhotosPanel({
               </a>
               <div className="space-y-2 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                  <span className="rounded bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-zinc-900">
                     {ATTACHMENT_STAGE_LABELS[photo.stage]}
                   </span>
                   {MANAGER_ROLES.includes(userRole) && (
@@ -133,8 +133,8 @@ export function ProjectPhotosPanel({
                       title="Toggle visibilitas laporan klien/brand"
                       className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] ${
                         photo.isClientVisible
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-zinc-800 text-zinc-400"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-zinc-100 text-zinc-500"
                       }`}
                     >
                       {photo.isClientVisible ? (
@@ -150,7 +150,7 @@ export function ProjectPhotosPanel({
                   )}
                 </div>
                 {photo.caption && (
-                  <p className="text-xs text-zinc-200">{photo.caption}</p>
+                  <p className="text-xs text-zinc-800">{photo.caption}</p>
                 )}
                 <p className="text-[11px] text-zinc-500">
                   {photo.uploadedByName} · {formatDateTimeId(photo.createdAt)}

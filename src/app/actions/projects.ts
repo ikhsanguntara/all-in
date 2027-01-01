@@ -59,6 +59,18 @@ export async function createProjectAction(
         select: { id: true, name: true },
       });
 
+      if (data.existingItems.length > 0) {
+        await tx.projectExistingItem.createMany({
+          data: data.existingItems.map((item, idx) => ({
+            projectId: project.id,
+            itemType: item.itemType,
+            value: item.value,
+            note: item.note ?? null,
+            sortOrder: idx,
+          })),
+        });
+      }
+
       await tx.projectWeek.createMany({
         data: weeks.map((w) => ({
           projectId: project.id,
@@ -171,6 +183,21 @@ export async function updateProjectAction(
           requireAfterPhotoToComplete: data.requireAfterPhotoToComplete,
         },
       });
+
+      await tx.projectExistingItem.deleteMany({
+        where: { projectId: data.id },
+      });
+      if (data.existingItems.length > 0) {
+        await tx.projectExistingItem.createMany({
+          data: data.existingItems.map((item, idx) => ({
+            projectId: data.id,
+            itemType: item.itemType,
+            value: item.value,
+            note: item.note ?? null,
+            sortOrder: idx,
+          })),
+        });
+      }
 
       if (datesChanged) {
         const linkedPlansCount = await tx.taskWeeklyPlan.count({

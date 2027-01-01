@@ -48,16 +48,19 @@ export async function GET(request: Request) {
 
     for (const d of deliveries) {
       for (const item of d.items) {
+        const code = item.itemCode ?? item.material?.sku ?? "-";
+        const name = item.itemName || item.material?.name || "-";
+        const unit = item.itemUnit || item.material?.unit || "-";
         sheet.addRow([
           sanitizeExcelCell(d.deliveryCode),
           sanitizeExcelCell(d.project.name),
           DELIVERY_STATUS_LABELS[d.status],
           formatDateId(d.scheduledDate),
-          sanitizeExcelCell(item.material.sku),
-          sanitizeExcelCell(item.material.name),
+          sanitizeExcelCell(code),
+          sanitizeExcelCell(name),
           Number(item.qty),
           item.receivedQty !== null ? Number(item.receivedQty) : "",
-          sanitizeExcelCell(item.material.unit),
+          sanitizeExcelCell(unit),
           item.condition ?? "",
           sanitizeExcelCell(item.note ?? d.notes ?? ""),
         ]);

@@ -22,7 +22,6 @@ import {
   Plus,
   Table2,
   Trash2,
-  X,
 } from "lucide-react";
 import {
   createTaskAction,
@@ -107,29 +106,29 @@ function KanbanCard({
       {...listeners}
       {...attributes}
       onClick={onSelect}
-      className={`cursor-grab rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-left transition hover:border-amber-500/40 ${
+      className={`cursor-grab rounded-lg border border-zinc-200 bg-zinc-100 p-3 text-left transition hover:border-zinc-300 ${
         isDragging ? "opacity-60 ring-2 ring-amber-500" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] font-medium text-amber-300">
+        <span className="text-[11px] font-medium text-zinc-900">
           {task.categoryCode ?? task.categoryName}
         </span>
         <div className="flex items-center gap-1">
           {task.status === "HOLD" && (
-            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+            <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-900">
               HOLD
             </span>
           )}
           {isOverdue && (
-            <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
+            <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
               Terlambat
             </span>
           )}
         </div>
       </div>
-      <p className="mt-1 text-xs font-semibold text-zinc-100">{task.title}</p>
-      <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-400">
+      <p className="mt-1 text-xs font-semibold text-zinc-900">{task.title}</p>
+      <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
         <span>{task.progressPct}%</span>
         <span>{formatShortDateId(task.endDate)}</span>
       </div>
@@ -155,13 +154,13 @@ function KanbanColumn({
       ref={setNodeRef}
       className={`flex min-w-[240px] flex-1 flex-col rounded-xl border p-3 transition ${
         isOver
-          ? "border-amber-500/50 bg-amber-500/5"
-          : "border-zinc-800 bg-zinc-900/40"
+          ? "border-zinc-900 bg-zinc-100/80"
+          : "border-zinc-200 bg-white"
       }`}
     >
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-semibold text-zinc-200">{label}</span>
-        <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300">
+        <span className="text-xs font-semibold text-zinc-800">{label}</span>
+        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-700">
           {tasks.length}
         </span>
       </div>
@@ -317,14 +316,14 @@ export function ProjectTasksPanel({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 p-1">
+        <div className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white p-1">
           <button
             type="button"
             onClick={() => setView("table")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
               view === "table"
-                ? "bg-amber-500 text-zinc-950"
-                : "text-zinc-300 hover:bg-zinc-800"
+                ? "bg-zinc-900 text-white"
+                : "text-zinc-700 hover:bg-zinc-100"
             }`}
           >
             <Table2 className="h-3.5 w-3.5" />
@@ -335,8 +334,8 @@ export function ProjectTasksPanel({
             onClick={() => setView("gantt")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
               view === "gantt"
-                ? "bg-amber-500 text-zinc-950"
-                : "text-zinc-300 hover:bg-zinc-800"
+                ? "bg-zinc-900 text-white"
+                : "text-zinc-700 hover:bg-zinc-100"
             }`}
           >
             <CalendarRange className="h-3.5 w-3.5" />
@@ -347,8 +346,8 @@ export function ProjectTasksPanel({
             onClick={() => setView("kanban")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
               view === "kanban"
-                ? "bg-amber-500 text-zinc-950"
-                : "text-zinc-300 hover:bg-zinc-800"
+                ? "bg-zinc-900 text-white"
+                : "text-zinc-700 hover:bg-zinc-100"
             }`}
           >
             <Columns3 className="h-3.5 w-3.5" />
@@ -360,15 +359,15 @@ export function ProjectTasksPanel({
           <span
             className={`rounded-md px-2.5 py-1 text-xs font-medium ${
               Math.abs(totalWeight - 100) < 0.01 || totalWeight === 0
-                ? "bg-zinc-800 text-zinc-300"
-                : "bg-amber-500/15 text-amber-300"
+                ? "bg-zinc-100 text-zinc-700"
+                : "bg-zinc-200 text-zinc-900"
             }`}
           >
             Total Bobot: {totalWeight.toFixed(1)}%
           </span>
           <a
             href={`/api/exports/projects/${projectId}/schedule`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100"
           >
             <Download className="h-3.5 w-3.5" />
             Export Jadwal
@@ -377,7 +376,7 @@ export function ProjectTasksPanel({
             <>
               <Link
                 href={`/projects/${projectId}/import`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 Import BOQ
@@ -385,7 +384,7 @@ export function ProjectTasksPanel({
               <button
                 type="button"
                 onClick={() => setShowCreate((p) => !p)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-900"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Tugas
@@ -400,8 +399,8 @@ export function ProjectTasksPanel({
           role="status"
           className={`rounded-lg border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-              : "border-red-500/30 bg-red-500/10 text-red-400"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {feedback.message}
@@ -417,117 +416,172 @@ export function ProjectTasksPanel({
       >
         <form onSubmit={handleCreateTask} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-4">
-            <input
-              type="text"
-              value={categoryCode}
-              onChange={(e) => setCategoryCode(e.target.value)}
-              placeholder="Kode (A, B, VIII)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            />
-            <input
-              type="text"
-              required
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-              placeholder="Nama Kategori"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 sm:col-span-2"
-            />
-            <input
-              type="number"
-              min={0}
-              value={categorySortIndex}
-              onChange={(e) => setCategorySortIndex(e.target.value)}
-              placeholder="Urutan Kategori"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            />
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Judul item pekerjaan..."
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 sm:col-span-2"
-            />
-            <input
-              type="text"
-              value={subCategoryName}
-              onChange={(e) => setSubCategoryName(e.target.value)}
-              placeholder="Subkategori / Zona (opsional)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            />
-            <input
-              type="number"
-              step="0.01"
-              min={0}
-              max={100}
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-              placeholder="Bobot % (opsional)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            />
-            <input
-              type="date"
-              required
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            />
-            <input
-              type="date"
-              required
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            />
-            <select
-              value={origin}
-              onChange={(e) => setOrigin(e.target.value as TaskOrigin)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            >
-              {TASK_ORIGINS.map((o) => (
-                <option key={o} value={o}>
-                  {TASK_ORIGIN_LABELS[o]}
-                </option>
-              ))}
-            </select>
-            <select
-              value={supplyBy}
-              onChange={(e) => setSupplyBy(e.target.value as SupplyBy)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-            >
-              {SUPPLY_BY_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {SUPPLY_BY_LABELS[s]}
-                </option>
-              ))}
-            </select>
-            {workers.length > 0 && (
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Kode Kategori
+              </label>
+              <input
+                type="text"
+                value={categoryCode}
+                onChange={(e) => setCategoryCode(e.target.value)}
+                placeholder="A, B, VIII"
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1 sm:col-span-2">
+              <label className="block text-xs font-medium text-zinc-700">
+                Nama Kategori
+              </label>
+              <input
+                type="text"
+                required
+                value={categoryName}
+                onChange={(e) => setCategoryName(e.target.value)}
+                placeholder="Pekerjaan Persiapan / Sipil"
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Urutan
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={categorySortIndex}
+                onChange={(e) => setCategorySortIndex(e.target.value)}
+                placeholder="0"
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1 sm:col-span-2">
+              <label className="block text-xs font-medium text-zinc-700">
+                Judul Item Pekerjaan
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Judul item pekerjaan..."
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Subkategori / Zona
+              </label>
+              <input
+                type="text"
+                value={subCategoryName}
+                onChange={(e) => setSubCategoryName(e.target.value)}
+                placeholder="Opsional"
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Bobot (%)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                max={100}
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+                placeholder="Opsional"
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Tanggal Mulai
+              </label>
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Tanggal Selesai
+              </label>
+              <input
+                type="date"
+                required
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Asal Item
+              </label>
               <select
-                value={workerId}
-                onChange={(e) => setWorkerId(e.target.value)}
-                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 sm:col-span-2"
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value as TaskOrigin)}
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
               >
-                <option value="">-- Pilih Tukang (Opsional) --</option>
-                {workers.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} ({w.specialty})
+                {TASK_ORIGINS.map((o) => (
+                  <option key={o} value={o}>
+                    {TASK_ORIGIN_LABELS[o]}
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Sumber Pengadaan
+              </label>
+              <select
+                value={supplyBy}
+                onChange={(e) => setSupplyBy(e.target.value as SupplyBy)}
+                className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+              >
+                {SUPPLY_BY_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {SUPPLY_BY_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {workers.length > 0 && (
+              <div className="min-w-0 space-y-1 sm:col-span-2">
+                <label className="block text-xs font-medium text-zinc-700">
+                  Tukang Penanggung Jawab (Opsional)
+                </label>
+                <select
+                  value={workerId}
+                  onChange={(e) => setWorkerId(e.target.value)}
+                  className="w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                >
+                  <option value="">-- Pilih Tukang (Opsional) --</option>
+                  {workers.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.specialty})
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="rounded-lg border border-zinc-700 px-4 py-2 text-xs text-zinc-300"
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-xs text-zinc-700"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+              className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-900"
             >
               {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Simpan Tugas
@@ -537,19 +591,20 @@ export function ProjectTasksPanel({
       </Modal>
 
       {tasks.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center">
-          <p className="text-sm font-medium text-zinc-200">
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-10 text-center">
+          <p className="text-sm font-medium text-zinc-800">
             Belum ada item pekerjaan pada proyek ini
           </p>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-zinc-500">
             Tambahkan tugas manual atau import dari file Excel BOQ.
           </p>
         </div>
       ) : view === "table" ? (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/40">
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-800 bg-zinc-900/80 text-xs text-zinc-400">
+            <thead className="border-b border-zinc-200 bg-zinc-100 text-xs text-zinc-500">
               <tr>
+                <th className="w-12 px-4 py-3 text-center font-medium">No</th>
                 <th className="px-4 py-3 font-medium">Kategori / Item</th>
                 <th className="px-4 py-3 font-medium">Jadwal</th>
                 <th className="px-4 py-3 font-medium">Bobot</th>
@@ -558,8 +613,8 @@ export function ProjectTasksPanel({
                 {isOwner && <th className="px-4 py-3 text-right">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/70">
-              {tasks.map((task) => {
+            <tbody className="divide-y divide-zinc-200">
+              {tasks.map((task, idx) => {
                 const overdue = calculateIsOverdue({
                   endDate: new Date(task.endDate),
                   status: task.status,
@@ -568,54 +623,57 @@ export function ProjectTasksPanel({
                   <tr
                     key={task.id}
                     onClick={() => setSelectedTask(task)}
-                    className="cursor-pointer hover:bg-zinc-900/70"
+                    className="cursor-pointer hover:bg-zinc-100/70"
                   >
+                    <td className="px-4 py-3 text-center text-xs text-zinc-500">
+                      {idx + 1}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-amber-300">
+                        <span className="text-xs font-semibold text-zinc-900">
                           {task.categoryCode ?? "-"} · {task.categoryName}
                         </span>
                         {task.origin === "VO" && (
-                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                          <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-900">
                             VO
                           </span>
                         )}
                       </div>
-                      <p className="font-medium text-zinc-100">{task.title}</p>
+                      <p className="font-medium text-zinc-900">{task.title}</p>
                       {task.subCategoryName && (
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-xs text-zinc-500">
                           Zona: {task.subCategoryName}
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-zinc-300">
+                    <td className="px-4 py-3 text-xs text-zinc-700">
                       {formatDateId(task.startDate)} –{" "}
                       {formatDateId(task.endDate)}
                       {overdue && (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
+                        <span className="ml-2 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
                           <AlertCircle className="h-3 w-3" />
                           Terlambat
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-zinc-300">
+                    <td className="px-4 py-3 text-xs text-zinc-700">
                       {task.weight !== null ? `${task.weight}%` : "-"}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-20 overflow-hidden rounded-full bg-zinc-800">
+                        <div className="h-2 w-20 overflow-hidden rounded-full bg-zinc-100">
                           <div
-                            className="h-full bg-amber-500"
+                            className="h-full bg-white"
                             style={{ width: `${task.progressPct}%` }}
                           />
                         </div>
-                        <span className="text-xs font-medium text-zinc-200">
+                        <span className="text-xs font-medium text-zinc-800">
                           {task.progressPct}%
                         </span>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-200">
+                      <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs text-zinc-800">
                         {TASK_STATUS_LABELS[task.status]}
                       </span>
                     </td>
@@ -628,7 +686,7 @@ export function ProjectTasksPanel({
                           type="button"
                           onClick={() => handleDeleteTask(task.id)}
                           disabled={isPending}
-                          className="rounded-md border border-red-500/30 p-1.5 text-red-400 hover:bg-red-500/10"
+                          className="rounded-md border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

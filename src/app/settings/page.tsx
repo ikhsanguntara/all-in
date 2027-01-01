@@ -32,12 +32,12 @@ export default async function SettingsPage() {
             <h1 className="text-xl font-semibold tracking-tight">
               Pengaturan Aplikasi
             </h1>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-zinc-500">
               Konfigurasi sistem, standar operasional, dan parameter global All
               Interior Ops. Untuk kelola akun & role, buka menu{" "}
               <Link
                 href="/users"
-                className="font-medium text-amber-400 underline underline-offset-4"
+                className="font-medium text-zinc-900 underline underline-offset-4"
               >
                 User & Role
               </Link>
@@ -47,61 +47,61 @@ export default async function SettingsPage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-            <div className="flex items-center gap-2 text-amber-400">
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-2">
+            <div className="flex items-center gap-2 text-zinc-900">
               <ShieldCheck className="h-4 w-4" />
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-sm font-semibold text-zinc-900">
                 Keamanan & Session
               </h2>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Cookie Secure:{" "}
-              <span className="font-mono text-zinc-200">
+              <span className="font-mono text-zinc-800">
                 {env.COOKIE_SECURE ? "true (HTTPS)" : "false (HTTP Lokal)"}
               </span>
             </p>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Environment:{" "}
-              <span className="font-mono text-zinc-200">{env.NODE_ENV}</span>
+              <span className="font-mono text-zinc-800">{env.NODE_ENV}</span>
             </p>
           </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-            <div className="flex items-center gap-2 text-amber-400">
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-2">
+            <div className="flex items-center gap-2 text-zinc-900">
               <FolderLock className="h-4 w-4" />
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-sm font-semibold text-zinc-900">
                 Penyimpanan & Foto
               </h2>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Direktori Upload:{" "}
-              <span className="font-mono text-zinc-200">{env.UPLOAD_DIR}</span>
+              <span className="font-mono text-zinc-800">{env.UPLOAD_DIR}</span>
             </p>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Batas Foto:{" "}
-              <span className="text-zinc-200">
+              <span className="text-zinc-800">
                 {MAX_UPLOAD_SIZE_BYTES / (1024 * 1024)} MB · Max{" "}
                 {MAX_IMAGE_DIMENSION_PX}px (WebP)
               </span>
             </p>
           </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-            <div className="flex items-center gap-2 text-amber-400">
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-2">
+            <div className="flex items-center gap-2 text-zinc-900">
               <Database className="h-4 w-4" />
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-sm font-semibold text-zinc-900">
                 Standar Operasional
               </h2>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Prefix Surat Jalan:{" "}
-              <span className="font-mono text-zinc-200">
+              <span className="font-mono text-zinc-800">
                 {DELIVERY_CODE_PREFIX}-YYYYMM-XXXX
               </span>
             </p>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Stok Atomik:{" "}
-              <span className="text-emerald-300">
+              <span className="text-emerald-700">
                 Aktif (PostgreSQL CHECK &gt;= 0)
               </span>
             </p>

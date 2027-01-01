@@ -1,5 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
 import { redirect } from "next/navigation";
-import { Building2 } from "lucide-react";
 import { z } from "zod";
 import { getSession, resolvePostLoginRedirect } from "@/lib/auth";
 import { getEnv } from "@/lib/env";
@@ -40,12 +40,14 @@ export default async function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-1 items-center justify-center bg-zinc-950 px-4 py-8 text-zinc-100">
-      <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 shadow-xl">
+      <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900/90 p-6 shadow-2xl">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-800 text-zinc-100">
-            <Building2 className="h-6 w-6" />
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <img
+            src="/logo-ai.png"
+            alt="All Interior Ops"
+            className="mb-3 h-16 w-16 rounded-xl bg-black object-cover"
+          />
+          <h1 className="text-xl font-semibold tracking-tight text-white">
             All Interior Ops
           </h1>
           <p className="mt-1 text-xs text-zinc-400">

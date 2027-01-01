@@ -141,3 +141,80 @@ Dokumen ini mencatat hasil setiap fase/task, file acuan bersama, keputusan tekni
   - `src/components/params/ParamMasterPanel.tsx`, `src/app/params/page.tsx`, `src/app/params/loading.tsx`, menu `Master Parameter` di `src/components/layout/AppShell.tsx`, dan guard `/params/:path*` di `src/proxy.ts`.
   - Dropdown dinamis via `getActiveParamsByGroup`: `UNIT_SATUAN` (`MaterialCatalogPanel`, `WorkshopPanel`), `KATEGORI_PROYEK` & `TIPE_PROYEK` (`ProjectForm`), `KEAHLIAN_TUKANG` (`ProjectSettingsPanel`).
 - **Verifikasi:** `npx prisma generate`, `npx tsc --noEmit`, `npm run lint` (0 error), `npm run build` (27 routes), `docker compose up -d --build app`, `npx prisma migrate deploy` (`0005_param_master`), seed 4 grup awal (`KATEGORI_PROYEK`: 5, `KEAHLIAN_TUKANG`: 8, `TIPE_PROYEK`: 3, `UNIT_SATUAN`: 13), `GET /api/health` (`200`), `GET /params` unauthenticated (`307 -> /login`), `GET /params` authenticated (`200`).
+
+### Jadwal Pengiriman, Checklist Muat Hari-H & Cetak Surat Jalan
+- **Skema & Migrasi:** `prisma/schema.prisma` (`DeliveryItemSource`: `WORKSHOP | MATERIAL | CUSTOM`, `DeliveryDispatchStatus`: `PLANNED | LOADED | NOT_LOADED`, field `workshopItemId`, `itemCode`, `itemName`, `itemUnit`, `loadedQty`, `dispatchStatus`, `dispatchNote`), migrasi `prisma/migrations/0006_delivery_schedule_items/migration.sql`.
+- **Validator, Actions & Export:** `src/lib/validators/deliveries.ts` (`createDeliverySchema` 3 sumber, `shipDeliverySchema`, `createFollowUpDeliverySchema`), `src/app/actions/deliveries.ts` (checklist muat atomik, kunci item workshop yang belum `READY_TO_SHIP`, status item `NOT_LOADED` tetap di daftar belum terkirim, `createFollowUpDeliveryAction`), `src/app/api/exports/deliveries/route.ts`.
+- **UI & Print View:** `src/app/projects/[projectId]/materials/page.tsx`, `src/components/materials/ProjectMaterialsPanel.tsx` (banner item workshop belum terkirim, modal buat jadwal 3 sumber, modal Checklist Muat Hari-H, tombol 1-klik Buat Jadwal Susulan), `src/app/projects/[projectId]/materials/deliveries/[deliveryId]/print/page.tsx` & `src/components/materials/PrintDeliveryButton.tsx`.
+- **Verifikasi:** `npx prisma generate`, `npx tsc --noEmit`, `npm run lint` (0 error), `npm run build` (28 routes), `docker compose up -d --build app`, `npx prisma migrate deploy` (`0006_delivery_schedule_items`), uji live `/api/health` (`200`), `/projects/[id]/materials` (`200`), `/projects/[id]/materials/deliveries/[deliveryId]/print` (`200`).
+
+---
+
+### Flow 1 — Project Masuk, Status PM & Data Eksisting Unit MEP Dinamis (Selesai, 0 Error)
+- **Skema & Migrasi:**
+  - `prisma/schema.prisma`: tambah `TENDER`, `HOLD`, `CANCELLED` pada `ProjectStatus`, serta model `ProjectExistingItem` (`project_existing_items`: `projectId`, `itemType`, `value`, `note`, `sortOrder`).
+  - `prisma/migrations/0007_project_flow1_mep_status/migration.sql` (status PM + seed `NEW_STORE` di `TIPE_PROYEK`).
+  - `prisma/migrations/0008_project_existing_items/migration.sql` (tabel `project_existing_items` + seed `ParamGroup` `DATA_EKSISTING_MEP`: `Smoke Detector`, `Sprinkler`, `AC - FCU`, `AC - AHU`, `Daya Eksisting`).
+- **Konstanta, Validator & Actions:** `src/lib/constants.ts` (`PROJECT_STATUSES`, `PROJECT_STATUS_LABELS`), `src/lib/validators/projects.ts` (`projectExistingItemSchema`, `existingItems`), `src/app/actions/projects.ts` (`createProjectAction` & `updateProjectAction` dengan sinkronisasi `projectExistingItem` dalam transaksi).
+- **UI:** `src/components/projects/ProjectForm.tsx` (section dinamis **Data Eksisting Unit (MEP)** tambah/hapus per item dengan jenis dari Master Parameter `DATA_EKSISTING_MEP`), `src/app/projects/new/page.tsx`, `src/app/projects/[projectId]/settings/page.tsx`, `src/app/projects/[projectId]/page.tsx` (kartu ringkasan `existingItems` & badge `projectType`), `src/app/dashboard/page.tsx`, `src/components/projects/ProjectListClient.tsx` (badge & pencarian `projectType`).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error); `docker compose up -d --build app` + `npx prisma migrate deploy` (`0007` & `0008`); uji Zod (`ZOD_MEP_ITEMS_OK`), `GET /api/health` (`200`), `GET /projects/new` unauth (`307`), dan cek DB `DATA_EKSISTING_MEP`.
+
+---
+
+### Flow 2 / Step 2 — Master Inventaris Alat Kerja & Integrasi DO (Selesai, 0 Error)
+- **Skema & Migrasi:**
+  - `prisma/schema.prisma`: enum `InventoryCondition` (`GOOD`, `DAMAGED`, `MAINTENANCE`, `LOST`), model `InventoryItem` (`inventory_items`), tambah `INVENTORY` ke `DeliveryItemSource` dan `inventoryItemId` pada `DeliveryItem`.
+  - `prisma/migrations/0009_inventory_items/migration.sql`: tabel `inventory_items` (`CHECK (qty >= 0)`), relasi `delivery_items.inventory_item_id`, dan seed `ParamGroup` `KATEGORI_INVENTARIS` (5 kategori awal).
+- **Konstanta, Validator & Actions:** `src/lib/constants.ts` (`INVENTORY_CONDITIONS`, `INVENTORY_CONDITION_LABELS`, `DELIVERY_ITEM_SOURCES` + `INVENTORY`), `src/lib/validators/inventory.ts`, `src/lib/validators/deliveries.ts`, `src/app/actions/inventory.ts` (`createInventoryItemAction`, `updateInventoryItemAction`, `toggleInventoryItemStatusAction` guarded `WAREHOUSE_ROLES`), `src/app/actions/deliveries.ts` (resolusi item `INVENTORY`).
+- **UI & Navigasi:** `src/app/inventory/page.tsx`, `src/app/inventory/loading.tsx`, `src/components/inventory/InventoryPanel.tsx` (list item, qty, kondisi barang, filter kondisi barang, tambah/edit/nonaktif), `src/components/layout/AppShell.tsx`, `src/proxy.ts`, serta integrasi tombol `+ Alat Inventaris` pada `src/app/projects/[projectId]/materials/page.tsx` & `src/components/materials/ProjectMaterialsPanel.tsx`.
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 29 routes); `docker compose up -d --build app` + `npx prisma migrate deploy` (`0009_inventory_items`); uji Zod (`ZOD_INVENTORY_OK`), `GET /api/health` (`200`), `GET /inventory` unauth (`307`), dan cek DB `KATEGORI_INVENTARIS`.
+
+---
+
+### Flow 3 / Step 3 — Preparing Material (Material List PM & Propose SPV) (Selesai, 0 Error)
+- **Skema & Migrasi:**
+  - `prisma/schema.prisma`: enum `MaterialOrderStatus`, `MaterialRequestType`, `MaterialRequestStatus`, model `ProjectMaterialSpec` (`project_material_specs`) dan `ProjectMaterialRequest` (`project_material_requests`).
+  - `prisma/migrations/0010_preparing_material/migration.sql`: tabel `project_material_specs`, `project_material_requests`, dan seed `ParamGroup` `KATEGORI_KEBUTUHAN_MATERIAL` (`Partisi`, `Plafond`, `MEP / Kabel`, `Finishing`, `Alat Kerja`).
+- **Konstanta, Validator, Actions & Excel:** `src/lib/constants.ts`, `src/lib/validators/preparing.ts`, `src/app/actions/preparing.ts` (`createMaterialSpecAction`, `updateMaterialSpecStatusAction`, `deleteMaterialSpecAction`, `copyMaterialSpecsAction`, `createMaterialRequestAction`, `updateMaterialRequestStatusAction`, `deleteMaterialRequestAction`), `src/app/api/exports/projects/[projectId]/preparing-template/route.ts`, `src/app/api/imports/preparing/route.ts`.
+- **UI & Navigasi:** `src/components/materials/PreparingMaterialPanel.tsx`, `src/app/projects/[projectId]/preparing/page.tsx`, `src/components/projects/ProjectTabs.tsx`, `src/components/layout/AppShell.tsx` (tab & menu **Preparing Material** + pelacakan qty & status DO per item).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app` + `npx prisma migrate deploy` (`0010_preparing_material`); uji Zod (`ZOD_PREPARING_OK`), `GET /api/health` (`200`), `GET /projects/abc/preparing` unauth (`307`), `POST /api/imports/preparing` unauth (`401`), dan cek DB `KATEGORI_KEBUTUHAN_MATERIAL`.
+
+---
+
+### Flow 4 / Step 4 — Copy Item Production Tracker / Workshop (Selesai, 0 Error)
+- **Validator & Action:** `src/lib/validators/workshop.ts` (`copyWorkshopItemsSchema`), `src/app/actions/workshop.ts` (`copyWorkshopItemsAction` — guarded `MANAGER_ROLES` + `requireProjectAccess` pada proyek tujuan & sumber + reset status `SHOP_DRAWING` & `progressPct: 0` + `audit_logs`).
+- **UI:** `src/app/projects/[projectId]/workshop/page.tsx` & `src/components/workshop/WorkshopPanel.tsx` (dropdown pilih proyek referensi & tombol **Copy dari Proyek**).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); uji Zod (`ZOD_WORKSHOP_COPY_OK`).
+
+---
+
+### Flow 5 / Step 5 — Daftar Khusus Supply by Owner (SBO) (Selesai, 0 Error)
+- **Skema & Migrasi:** `prisma/schema.prisma` (tambah `SBO_ITEM` pada `AttachmentEntityType`, model `ProjectSboItem` / `project_sbo_items`), migrasi `prisma/migrations/0011_project_sbo_items/migration.sql`.
+- **Konstanta, Validator, Actions & Upload:** `src/lib/constants.ts`, `src/lib/validators/sbo.ts`, `src/app/actions/sbo.ts` (`createSboItemAction`, `updateSboItemAction`, `deleteSboItemAction`), `src/app/api/uploads/route.ts` (verifikasi `SBO_ITEM` milik `projectId`).
+- **UI:** `src/components/materials/SboPanel.tsx` & `src/app/projects/[projectId]/materials/page.tsx` (input material SBO oleh PM, No. DO Client, kondisi barang `OK`/`DAMAGED`/`PARTIAL`, dan upload foto bukti DO dari client via `PhotoUploader`).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app` + `npx prisma migrate deploy` (`0011_project_sbo_items`); uji Zod (`ZOD_SBO_OK`), `GET /api/health` (`200`), `GET /projects/abc/materials` unauth (`307`), dan cek skema tabel `project_sbo_items`.
+
+---
+
+### Penyesuaian Format Excel Material Specification PT. ALL INTERIOR (Selesai, 0 Error)
+- **Skema & Migrasi:** `prisma/schema.prisma` (`ProjectMaterialSpec` + `brand`, `code`, `locationArea`, `supplier`, `pic`, `price`, `sampleStatus`), migrasi `prisma/migrations/0012_material_spec_excel_fields/migration.sql`.
+- **Import & Template Excel:** `src/app/api/imports/preparing/route.ts` (auto-detect baris header `Description` & `Category` pada sheet `Material Specification`, parsing angka bertanda `*`/koma, serta fallback ke template 6 kolom), `src/app/api/exports/projects/[projectId]/preparing-template/route.ts`.
+- **Validator, Actions & UI:** `src/lib/validators/preparing.ts`, `src/app/actions/preparing.ts` (`createMaterialSpecAction` & `copyMaterialSpecsAction`), `src/app/projects/[projectId]/preparing/page.tsx`, `src/components/materials/PreparingMaterialPanel.tsx` (tabel lengkap + pencarian & filter `Category`).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app` + `npx prisma migrate deploy` (`0012_material_spec_excel_fields`); uji Zod (`ZOD_MATERIAL_SPEC_EXCEL_OK`), `GET /api/health` (`200`), dan cek skema `project_material_specs`.
+
+---
+
+### Ekstraksi & Simpan Gambar Material List dari Excel (Selesai, 0 Error)
+- **Skema & Migrasi:** `prisma/schema.prisma` (tambah `MATERIAL_SPEC` pada `AttachmentEntityType`), migrasi `prisma/migrations/0013_material_spec_images/migration.sql`.
+- **Shared Helper & API:** `src/lib/image-storage.ts` (`processAndSaveWebpImage` dengan `sharp` -> auto-rotate, resize max 1600px, WebP, UUID, path-safe), `src/app/api/uploads/route.ts` (support `MATERIAL_SPEC`), `src/app/api/imports/preparing/route.ts` (ekstrak gambar tertanam per baris `sheet.getImages()` & simpan sebagai `Attachment` `MATERIAL_SPEC` `SAMPLE`).
+- **UI:** `src/app/projects/[projectId]/preparing/page.tsx` & `src/components/materials/PreparingMaterialPanel.tsx` (kolom **Gambar** dengan pratinjau thumbnail `/api/files/[id]` + tombol `+ Foto` untuk PM).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app` + `npx prisma migrate deploy` (`0013_material_spec_images`); uji ekstrak gambar Excel -> WebP (`EXCEL_IMAGE_EXTRACT_OK`), `GET /api/health` (`200`), dan cek enum `AttachmentEntityType` di PostgreSQL.
+
+---
+
+### Shared Pagination, Image Preview Modal & Perapihan Tabel (Selesai, 0 Error)
+- **Shared Components:** `src/components/shared/Pagination.tsx` (`Pagination` + `paginateItems`, opsi `10/25/50/100` per halaman), `src/components/shared/ImagePreviewModal.tsx` (pratinjau foto besar dalam `Modal` `3xl`).
+- **Perapihan Tabel & Integrasi:**
+  - `src/components/materials/PreparingMaterialPanel.tsx`: `table-fixed` dengan 7 kolom proporsional (`Foto`, `Item & Spesifikasi`, `Location / Area`, `Supplier & PIC`, `Qty & Harga`, `Sample & Order`, `Aksi`), klik foto membuka `ImagePreviewModal`, plus `Pagination`.
+  - `src/components/inventory/InventoryPanel.tsx`, `src/components/catalog/MaterialCatalogPanel.tsx`, `src/components/workshop/WorkshopPanel.tsx`: integrasi `Pagination`.
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app`; uji `paginateItems` (`PAGINATION_HELPER_OK`) & `GET /api/health` (`200`).

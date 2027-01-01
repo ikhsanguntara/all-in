@@ -29,7 +29,7 @@ export function LoginForm({ devAccounts = [] }: LoginFormProps) {
   return (
     <form action={formAction} className="space-y-4">
       {devAccounts.length > 0 && (
-        <div className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+        <div className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
           <p className="text-[11px] font-medium text-zinc-400">
             Pilih Akun Cepat (Development)
           </p>
@@ -43,7 +43,7 @@ export function LoginForm({ devAccounts = [] }: LoginFormProps) {
                   setEmail(acc.email);
                   setPassword(acc.password);
                 }}
-                className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-60"
+                className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
               >
                 {acc.label}
               </button>
@@ -80,11 +80,11 @@ export function LoginForm({ devAccounts = [] }: LoginFormProps) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="nama@perusahaan.com"
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900 py-2.5 pl-10 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none disabled:opacity-60"
+            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2.5 pl-10 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none disabled:opacity-60"
           />
         </div>
         {state.fieldErrors?.email?.[0] && (
-          <p className="text-xs text-red-400">{state.fieldErrors.email[0]}</p>
+          <p className="text-xs text-red-600">{state.fieldErrors.email[0]}</p>
         )}
       </div>
 
@@ -107,7 +107,7 @@ export function LoginForm({ devAccounts = [] }: LoginFormProps) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Masukkan password"
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900 py-2.5 pl-10 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none disabled:opacity-60"
+            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2.5 pl-10 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none disabled:opacity-60"
           />
         </div>
         {state.fieldErrors?.password?.[0] && (
@@ -120,7 +120,7 @@ export function LoginForm({ devAccounts = [] }: LoginFormProps) {
       <button
         type="submit"
         disabled={isPending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isPending ? (
           <>

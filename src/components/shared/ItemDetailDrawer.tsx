@@ -145,14 +145,14 @@ export function ItemDetailDrawer({
       subtitle={subtitle}
       size="2xl"
     >
-      <div className="space-y-5 text-zinc-100">
+      <div className="space-y-5 text-zinc-900">
         {feedback && (
           <div
             role="status"
             className={`rounded-lg border px-3.5 py-2.5 text-xs ${
               feedback.type === "success"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                : "border-red-500/30 bg-red-500/10 text-red-400"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-red-200 bg-red-50 text-red-700"
             }`}
           >
             {feedback.message}
@@ -162,13 +162,13 @@ export function ItemDetailDrawer({
         {canUpdate && (
           <form
             onSubmit={handleSaveProgress}
-            className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4"
+            className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4"
           >
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-zinc-200">
+              <label className="text-xs font-semibold text-zinc-800">
                 Update Progres Lapangan
               </label>
-              <span className="font-mono text-sm font-bold text-amber-400">
+              <span className="font-mono text-sm font-bold text-zinc-900">
                 {progressPct}%
               </span>
             </div>
@@ -179,7 +179,7 @@ export function ItemDetailDrawer({
               step={5}
               value={progressPct}
               onChange={(e) => setProgressPct(Number(e.target.value))}
-              className="w-full accent-amber-500"
+              className="w-full accent-zinc-900"
             />
             <div className="flex flex-wrap gap-1.5">
               {[0, 25, 50, 75, 100].map((val) => (
@@ -189,8 +189,8 @@ export function ItemDetailDrawer({
                   onClick={() => setProgressPct(val)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                     progressPct === val
-                      ? "bg-amber-500 text-zinc-950"
-                      : "bg-zinc-800 text-zinc-300"
+                      ? "bg-zinc-900 text-white"
+                      : "bg-zinc-100 text-zinc-700"
                   }`}
                 >
                   {val}%
@@ -202,12 +202,12 @@ export function ItemDetailDrawer({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Catatan progres / kendala lapangan..."
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100"
+              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900"
             />
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-900 disabled:opacity-60"
             >
               {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Simpan Progres
@@ -217,7 +217,7 @@ export function ItemDetailDrawer({
 
         {canUpdate && (
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-zinc-200">
+            <p className="text-xs font-semibold text-zinc-800">
               Upload Foto Progres Item
             </p>
             <PhotoUploader
@@ -232,8 +232,8 @@ export function ItemDetailDrawer({
         )}
 
         {canReview && (
-          <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-            <p className="text-xs font-semibold text-amber-300">
+          <div className="space-y-3 rounded-xl border border-zinc-300 bg-zinc-100/80 p-4">
+            <p className="text-xs font-semibold text-zinc-900">
               Review Owner / PM (Bandingkan Foto BEFORE vs AFTER)
             </p>
             <input
@@ -241,14 +241,14 @@ export function ItemDetailDrawer({
               value={reviewNote}
               onChange={(e) => setReviewNote(e.target.value)}
               placeholder="Catatan persetujuan atau revisi..."
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-xs text-zinc-900"
             />
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={isPending}
                 onClick={() => handleReview("REVISE")}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-300 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Minta Revisi
@@ -257,7 +257,7 @@ export function ItemDetailDrawer({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleReview("APPROVE")}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-400"
               >
                 <Check className="h-3.5 w-3.5" />
                 Setujui (Done)
@@ -267,7 +267,7 @@ export function ItemDetailDrawer({
         )}
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-zinc-200">
+          <p className="text-xs font-semibold text-zinc-800">
             Riwayat Foto Tugas ({taskPhotos.length})
           </p>
           {taskPhotos.length === 0 ? (
@@ -282,7 +282,7 @@ export function ItemDetailDrawer({
                   href={`/api/files/${p.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="group overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/60"
+                  className="group overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50"
                 >
                   <img
                     src={`/api/files/${p.id}`}
@@ -291,11 +291,11 @@ export function ItemDetailDrawer({
                     loading="lazy"
                   />
                   <div className="p-2">
-                    <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-900">
                       {ATTACHMENT_STAGE_LABELS[p.stage]}
                     </span>
                     {p.caption && (
-                      <p className="mt-1 truncate text-[11px] text-zinc-300">
+                      <p className="mt-1 truncate text-[11px] text-zinc-700">
                         {p.caption}
                       </p>
                     )}

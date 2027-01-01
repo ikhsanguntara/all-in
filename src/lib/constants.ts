@@ -28,6 +28,11 @@ export const WAREHOUSE_ROLES: readonly UserRole[] = [
   "WAREHOUSE",
   "PURCHASING",
 ];
+export const WAREHOUSE_STAFF_ROLES: readonly UserRole[] = [
+  "ADMIN",
+  "OWNER",
+  "WAREHOUSE",
+];
 export const WORKSHOP_ROLES: readonly UserRole[] = [
   "ADMIN",
   "OWNER",
@@ -42,9 +47,12 @@ export const FIELD_ROLES: readonly UserRole[] = [
 ];
 
 export const PROJECT_STATUSES = [
+  "TENDER",
   "PLANNED",
   "ACTIVE",
   "DELAYED",
+  "HOLD",
+  "CANCELLED",
   "COMPLETED",
   "MAINTENANCE",
   "ARCHIVED",
@@ -52,12 +60,23 @@ export const PROJECT_STATUSES = [
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  TENDER: "Tender",
   PLANNED: "Direncanakan",
-  ACTIVE: "Aktif",
+  ACTIVE: "Ongoing / Aktif",
   DELAYED: "Terlambat",
-  COMPLETED: "Selesai",
+  HOLD: "Hold",
+  CANCELLED: "Cancel",
+  COMPLETED: "Complete / Selesai",
   MAINTENANCE: "Retensi / Maintenance",
   ARCHIVED: "Diarsipkan",
+};
+
+export const AC_TYPES = ["FCU", "AHU"] as const;
+export type AcType = (typeof AC_TYPES)[number];
+
+export const AC_TYPE_LABELS: Record<AcType, string> = {
+  FCU: "FCU (Fan Coil Unit)",
+  AHU: "AHU (Air Handling Unit)",
 };
 
 export const WORK_SHIFTS = ["NIGHT", "DAY"] as const;
@@ -177,8 +196,8 @@ export const DELIVERY_STATUSES = [
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
 export const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
-  REQUESTED: "Diminta",
-  READY: "Siap Kirim",
+  REQUESTED: "Terjadwal (Menunggu Gudang)",
+  READY: "Surat Jalan Terbit",
   SHIPPED: "Dikirim",
   RECEIVED: "Diterima",
   CANCELLED: "Dibatalkan",
@@ -194,6 +213,94 @@ export const DELIVERY_ITEM_CONDITION_LABELS: Record<
   OK: "Baik / Lengkap",
   DAMAGED: "Rusak",
   PARTIAL: "Kurang / Sebagian",
+};
+
+export const DELIVERY_ITEM_SOURCES = [
+  "WORKSHOP",
+  "MATERIAL",
+  "INVENTORY",
+  "CUSTOM",
+] as const;
+export type DeliveryItemSource = (typeof DELIVERY_ITEM_SOURCES)[number];
+
+export const DELIVERY_ITEM_SOURCE_LABELS: Record<DeliveryItemSource, string> = {
+  WORKSHOP: "Produksi Workshop",
+  MATERIAL: "Material Gudang",
+  INVENTORY: "Alat Kerja Inventaris",
+  CUSTOM: "Manual / Titipan Client",
+};
+
+export const INVENTORY_CONDITIONS = [
+  "GOOD",
+  "DAMAGED",
+  "MAINTENANCE",
+  "LOST",
+] as const;
+export type InventoryCondition = (typeof INVENTORY_CONDITIONS)[number];
+
+export const INVENTORY_CONDITION_LABELS: Record<InventoryCondition, string> = {
+  GOOD: "Baik",
+  DAMAGED: "Rusak",
+  MAINTENANCE: "Perbaikan",
+  LOST: "Hilang",
+};
+
+export const MATERIAL_ORDER_STATUSES = [
+  "NEED_ORDER",
+  "ORDERED",
+  "PARTIAL",
+  "READY_SITE",
+] as const;
+export type MaterialOrderStatus = (typeof MATERIAL_ORDER_STATUSES)[number];
+
+export const MATERIAL_ORDER_STATUS_LABELS: Record<MaterialOrderStatus, string> =
+  {
+    NEED_ORDER: "Belum Order",
+    ORDERED: "Sudah Order",
+    PARTIAL: "Order Sebagian",
+    READY_SITE: "Siap di Lokasi",
+  };
+
+export const MATERIAL_REQUEST_TYPES = ["MATERIAL", "TOOL"] as const;
+export type MaterialRequestType = (typeof MATERIAL_REQUEST_TYPES)[number];
+
+export const MATERIAL_REQUEST_TYPE_LABELS: Record<MaterialRequestType, string> =
+  {
+    MATERIAL: "Bahan",
+    TOOL: "Alat Kerja",
+  };
+
+export const MATERIAL_REQUEST_STATUSES = [
+  "PROPOSED",
+  "APPROVED",
+  "REJECTED",
+] as const;
+export type MaterialRequestStatus = (typeof MATERIAL_REQUEST_STATUSES)[number];
+
+export const MATERIAL_REQUEST_STATUS_LABELS: Record<
+  MaterialRequestStatus,
+  string
+> = {
+  PROPOSED: "Diajukan",
+  APPROVED: "Disetujui",
+  REJECTED: "Ditolak",
+};
+
+export const DELIVERY_DISPATCH_STATUSES = [
+  "PLANNED",
+  "LOADED",
+  "NOT_LOADED",
+] as const;
+export type DeliveryDispatchStatus =
+  (typeof DELIVERY_DISPATCH_STATUSES)[number];
+
+export const DELIVERY_DISPATCH_STATUS_LABELS: Record<
+  DeliveryDispatchStatus,
+  string
+> = {
+  PLANNED: "Terjadwal",
+  LOADED: "Dibawa",
+  NOT_LOADED: "Tidak Dibawa",
 };
 
 export const GATE_PASS_STATUSES = [
@@ -227,6 +334,8 @@ export const ATTACHMENT_ENTITY_TYPES = [
   "TASK_PROGRESS",
   "PERMIT_DOC",
   "WORKSHOP_ITEM",
+  "SBO_ITEM",
+  "MATERIAL_SPEC",
 ] as const;
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];
 
@@ -266,10 +375,10 @@ export type AttachmentStage = (typeof ATTACHMENT_STAGES)[number];
 export const ATTACHMENT_STAGE_LABELS: Record<AttachmentStage, string> = {
   DISPATCH: "Barang Dikirim",
   RECEIPT: "Barang Diterima",
-  BEFORE: "Before",
-  PROGRESS: "Progress",
-  AFTER: "After",
-  ISSUE: "Kendala / Issue",
+  BEFORE: "Sebelum",
+  PROGRESS: "Progres",
+  AFTER: "Sesudah",
+  ISSUE: "Kendala",
   SAMPLE: "Sampel Material",
   PERMIT: "Dokumen Izin",
 };

@@ -9,6 +9,7 @@ import {
   Images,
   LayoutDashboard,
   PackageCheck,
+  PackagePlus,
   Settings,
 } from "lucide-react";
 import { MANAGER_ROLES, type UserRole } from "@/lib/constants";
@@ -41,6 +42,12 @@ export function ProjectTabs({ projectId, userRole }: ProjectTabsProps) {
       visible: userRole !== "SUPERVISOR",
     },
     {
+      href: `/projects/${projectId}/preparing`,
+      label: "Preparing",
+      icon: PackagePlus,
+      visible: true,
+    },
+    {
       href: `/projects/${projectId}/materials`,
       label: "Material & Kirim",
       icon: PackageCheck,
@@ -67,7 +74,7 @@ export function ProjectTabs({ projectId, userRole }: ProjectTabsProps) {
   ].filter((t) => t.visible);
 
   return (
-    <div className="flex gap-2 overflow-x-auto border-b border-zinc-800 pb-3 md:hidden">
+    <div className="flex gap-2 overflow-x-auto border-b border-zinc-200 pb-3 md:hidden">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = pathname === tab.href;
@@ -77,8 +84,8 @@ export function ProjectTabs({ projectId, userRole }: ProjectTabsProps) {
             href={tab.href}
             className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
               isActive
-                ? "border border-amber-500/30 bg-amber-500/15 text-amber-300"
-                : "border border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                ? "border border-zinc-300 bg-zinc-200 text-zinc-900"
+                : "border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950"
             }`}
           >
             <Icon className="h-3.5 w-3.5" />

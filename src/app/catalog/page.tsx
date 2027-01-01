@@ -56,14 +56,14 @@ export default async function CatalogPage() {
   return (
     <AppShell user={session.user}>
       {loadError || !rows ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-          <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-red-400" />
+        <div className="rounded-xl border border-red-200 bg-red-500/10 p-6 text-center">
+          <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-red-600" />
           <p className="text-sm font-medium text-red-300">
             {loadError ?? "Gagal memuat data."}
           </p>
           <Link
             href="/catalog"
-            className="mt-4 inline-block rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950"
+            className="mt-4 inline-block rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white"
           >
             Coba Lagi
           </Link>

@@ -84,6 +84,20 @@ async function verifyEntityBelongsToProject(params: {
       });
       return Boolean(item);
     }
+    case "SBO_ITEM": {
+      const item = await db.projectSboItem.findFirst({
+        where: { id: entityId, projectId },
+        select: { id: true },
+      });
+      return Boolean(item);
+    }
+    case "MATERIAL_SPEC": {
+      const item = await db.projectMaterialSpec.findFirst({
+        where: { id: entityId, projectId },
+        select: { id: true },
+      });
+      return Boolean(item);
+    }
   }
 }
 
@@ -185,7 +199,11 @@ export async function POST(request: Request) {
           ? "permits"
           : meta.entityType === "WORKSHOP_ITEM"
             ? "workshop"
-            : "deliveries";
+            : meta.entityType === "MATERIAL_SPEC"
+              ? "material-specs"
+              : meta.entityType === "SBO_ITEM"
+                ? "sbo"
+                : "deliveries";
 
     const fileName = `${crypto.randomUUID()}.webp`;
     const relativePath = path.posix.join(
@@ -209,7 +227,25 @@ export async function POST(request: Request) {
     await fs.writeFile(absolutePath, outputBuffer);
 
     const db = getDb();
+    let oldStoragePaths: string[] = [];
     const attachment = await db.$transaction(async (tx) => {
+      if (meta.entityType === "MATERIAL_SPEC") {
+        const prev = await tx.attachment.findMany({
+          where: {
+            projectId: meta.projectId,
+            entityType: "MATERIAL_SPEC",
+            entityId: meta.entityId,
+          },
+          select: { id: true, storagePath: true },
+        });
+        if (prev.length > 0) {
+          oldStoragePaths = prev.map((p) => p.storagePath);
+          await tx.attachment.deleteMany({
+            where: { id: { in: prev.map((p) => p.id) } },
+          });
+        }
+      }
+
       const created = await tx.attachment.create({
         data: {
           projectId: meta.projectId,
@@ -255,6 +291,13 @@ export async function POST(request: Request) {
 
       return created;
     });
+
+    for (const oldPath of oldStoragePaths) {
+      const oldAbs = path.resolve(uploadRoot, oldPath);
+      if (oldAbs.startsWith(uploadRoot + path.sep)) {
+        await fs.unlink(oldAbs).catch(() => {});
+      }
+    }
 
     return NextResponse.json({ attachment }, { status: 201 });
   } catch (error) {

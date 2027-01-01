@@ -43,6 +43,7 @@ export default async function DashboardPage() {
         mallName: true,
         unitCode: true,
         client: true,
+        projectType: true,
         status: true,
         startDate: true,
         endDate: true,
@@ -56,6 +57,7 @@ export default async function DashboardPage() {
       mallName: p.mallName,
       unitCode: p.unitCode,
       client: p.client,
+      projectType: p.projectType,
       status: p.status,
       startDate: p.startDate.toISOString(),
       endDate: p.endDate.toISOString(),
@@ -104,14 +106,14 @@ export default async function DashboardPage() {
   return (
     <AppShell user={session.user}>
       {loadError || !items ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-          <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-red-400" />
+        <div className="rounded-xl border border-red-200 bg-red-500/10 p-6 text-center">
+          <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-red-600" />
           <p className="text-sm font-medium text-red-300">
             {loadError ?? "Gagal memuat data."}
           </p>
           <Link
             href="/dashboard"
-            className="mt-4 inline-block rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950"
+            className="mt-4 inline-block rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white"
           >
             Coba Lagi
           </Link>
@@ -121,29 +123,29 @@ export default async function DashboardPage() {
           {session.user.role !== "SUPERVISOR" && (
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-                  <p className="text-xs text-zinc-400">Proyek Aktif</p>
-                  <p className="mt-1 text-2xl font-bold text-amber-400">
+                <div className="rounded-xl border border-zinc-200 bg-white p-4">
+                  <p className="text-xs text-zinc-500">Proyek Aktif</p>
+                  <p className="mt-1 text-2xl font-bold text-zinc-900">
                     {kpi.activeProjects}
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-                  <p className="text-xs text-zinc-400">Stok Pusat Menipis</p>
-                  <p className="mt-1 text-2xl font-bold text-zinc-100">
+                <div className="rounded-xl border border-zinc-200 bg-white p-4">
+                  <p className="text-xs text-zinc-500">Stok Pusat Menipis</p>
+                  <p className="mt-1 text-2xl font-bold text-zinc-900">
                     {kpi.lowStockCount}
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-                  <p className="text-xs text-zinc-400">Pengiriman Hari Ini</p>
-                  <p className="mt-1 text-2xl font-bold text-zinc-100">
+                <div className="rounded-xl border border-zinc-200 bg-white p-4">
+                  <p className="text-xs text-zinc-500">Pengiriman Hari Ini</p>
+                  <p className="mt-1 text-2xl font-bold text-zinc-900">
                     {kpi.deliveriesToday}
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-                  <p className="text-xs text-zinc-400">Tugas Terlambat</p>
+                <div className="rounded-xl border border-zinc-200 bg-white p-4">
+                  <p className="text-xs text-zinc-500">Tugas Terlambat</p>
                   <p
                     className={`mt-1 text-2xl font-bold ${
-                      kpi.overdueTasks > 0 ? "text-red-400" : "text-emerald-300"
+                      kpi.overdueTasks > 0 ? "text-red-600" : "text-emerald-700"
                     }`}
                   >
                     {kpi.overdueTasks}
@@ -153,14 +155,14 @@ export default async function DashboardPage() {
               <div className="flex flex-wrap gap-2">
                 <a
                   href="/api/exports/stock"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Export Rekap Stok (.xlsx)
                 </a>
                 <a
                   href="/api/exports/deliveries"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Export Semua Surat Jalan (.xlsx)

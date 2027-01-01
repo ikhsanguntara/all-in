@@ -9,22 +9,22 @@ Skill ini menjaga konsistensi visual, hierarki informasi, dan ergonomi mobile-fi
 
 ---
 
-## 1. Design Tokens & Tema Gelap Bersih (Architectural Slate & Warm Brass)
+## 1. Design Tokens & Tema Abu-Abu Muda & Hitam Monokrom (Architectural Concrete & Charcoal)
 
 ### Canvas, Surface & Border
-- **App Canvas:** `#09090B` (`bg-zinc-950`, `text-zinc-100`) — latar utama aplikasi desktop & mobile.
-- **Card / Panel / Modal:** `#18181B` (`bg-zinc-900/60` atau `bg-zinc-900`) dengan border `#27272A` (`border-zinc-800`, `rounded-xl`).
-- **Input / Select:** `bg-zinc-950` atau `bg-zinc-900` dengan `border-zinc-800`, fokus `focus:border-amber-500`.
-- **Primary Accent (Warm Brass):** `#F59E0B` (`amber-500`) / `#D97706` (`amber-600`):
-  - **Tombol Aksi Utama (Primary CTA):** `bg-amber-500 text-zinc-950 hover:bg-amber-400 font-semibold`
-  - **Navigasi / Tab Aktif:** `bg-amber-500/15 text-amber-300 border border-amber-500/30` (mobile bottom nav aktif: `text-amber-400`)
-- **Aksi Sekunder:** `border border-zinc-700 text-zinc-200 hover:bg-zinc-800`.
+- **App Canvas:** `#F4F4F5` (`bg-zinc-100`, `text-zinc-900`) — latar utama abu-abu muda bersih (seperti beton arsitektural terang).
+- **Sidebar / Topbar / Card / Modal:** `#FFFFFF` (`bg-white`) atau `#FAFAFA` (`bg-zinc-50`) dengan border `#E4E4E7` (`border-zinc-200`, `rounded-xl`).
+- **Input / Select:** `bg-white` dengan `border-zinc-300`, teks `text-zinc-900`, fokus `focus:border-zinc-900`.
+- **Primary Accent (Hitam Monokrom):** `#18181B` (`zinc-900`) / `#09090B` (`zinc-950`):
+  - **Tombol Aksi Utama (Primary CTA):** `bg-zinc-900 text-white hover:bg-zinc-800 font-semibold`
+  - **Navigasi / Tab Aktif:** `bg-zinc-900 text-white` atau `bg-zinc-900/10 text-zinc-950 border border-zinc-300` (mobile bottom nav aktif: `text-zinc-950 font-semibold`)
+- **Aksi Sekunder:** `border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100`.
 
 ### Semantic Status
-- **Aktif / Sukses / Lengkap (`DONE`, `OK`, `APPROVED`, `RECEIVED`):** `bg-emerald-500/15 text-emerald-300 border-emerald-500/30`
-- **Peringatan / Review / Parsial (`REVIEW`, `HOLD`, `PARTIAL`, `SUBMITTED`):** `bg-amber-500/15 text-amber-300 border-amber-500/30`
-- **Bahaya / Terlambat / Error / Rusak (`DELAYED`, `DAMAGED`, `ISSUE`, `EXPIRED`):** `bg-red-500/15 text-red-400 border-red-500/30`
-- **Netral / Terencana (`PLANNED`, `BACKLOG`, `TODO`, `REQUESTED`):** `bg-zinc-800 text-zinc-300`
+- **Aktif / Sukses / Lengkap (`DONE`, `OK`, `APPROVED`, `RECEIVED`):** `bg-emerald-50 text-emerald-700 border border-emerald-200`
+- **Peringatan / Review / Parsial (`REVIEW`, `HOLD`, `PARTIAL`, `SUBMITTED`):** `bg-amber-50 text-amber-800 border border-amber-200`
+- **Bahaya / Terlambat / Error / Rusak (`DELAYED`, `DAMAGED`, `ISSUE`, `EXPIRED`):** `bg-red-50 text-red-700 border border-red-200`
+- **Netral / Terencana (`PLANNED`, `BACKLOG`, `TODO`, `REQUESTED`):** `bg-zinc-100 text-zinc-700 border border-zinc-200`
 
 ### Layout Desktop & Topbar Breadcrumb
 - **Sidebar Kiri:** Collapsible (`w-64` ↔ `w-[72px]`), `sticky top-0 h-screen`.

@@ -20,7 +20,7 @@ interface SCurveChartProps {
 export function SCurveChart({ data, compact = false }: SCurveChartProps) {
   if (data.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 text-xs text-zinc-500">
+      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-zinc-200 bg-zinc-100/40 text-xs text-zinc-500">
         Belum ada data mingguan untuk Kurva S.
       </div>
     );
@@ -33,15 +33,15 @@ export function SCurveChart({ data, compact = false }: SCurveChartProps) {
           data={data}
           margin={{ top: 10, right: 16, left: -12, bottom: 4 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+          <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
           <XAxis
             dataKey="label"
-            stroke="#a1a1aa"
+            stroke="#71717a"
             fontSize={11}
             tickLine={false}
           />
           <YAxis
-            stroke="#a1a1aa"
+            stroke="#71717a"
             fontSize={11}
             tickLine={false}
             domain={[0, 100]}
@@ -49,11 +49,11 @@ export function SCurveChart({ data, compact = false }: SCurveChartProps) {
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#18181b",
-              borderColor: "#3f3f46",
+              backgroundColor: "#ffffff",
+              borderColor: "#e4e4e7",
               borderRadius: "8px",
               fontSize: "12px",
-              color: "#f4f4f5",
+              color: "#18181b",
             }}
           />
           {!compact && <Legend wrapperStyle={{ fontSize: "12px" }} />}
@@ -70,10 +70,10 @@ export function SCurveChart({ data, compact = false }: SCurveChartProps) {
             type="monotone"
             dataKey="actualCumulative"
             name="Aktual (%)"
-            stroke="#f59e0b"
+            stroke="#18181b"
             strokeWidth={2.5}
             connectNulls={false}
-            dot={{ r: compact ? 3 : 4, fill: "#f59e0b" }}
+            dot={{ r: compact ? 3 : 4, fill: "#18181b" }}
           />
         </LineChart>
       </ResponsiveContainer>

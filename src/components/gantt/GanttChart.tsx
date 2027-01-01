@@ -129,13 +129,13 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+      <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-4 rounded bg-blue-500/70" />
           Rencana
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded bg-amber-500" />
+          <span className="h-2.5 w-4 rounded bg-white" />
           Aktual Progres (%)
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -145,22 +145,22 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
       </div>
 
       {/* 1 Container Scroll untuk Sticky Kiri & Sticky Atas */}
-      <div className="max-h-[600px] overflow-auto rounded-xl border border-zinc-800 bg-zinc-950">
+      <div className="max-h-[600px] overflow-auto rounded-xl border border-zinc-200 bg-zinc-100">
         <table className="w-full border-collapse text-xs">
-          <thead className="sticky top-0 z-20 bg-zinc-900 text-zinc-300">
+          <thead className="sticky top-0 z-20 bg-white text-zinc-700">
             <tr>
-              <th className="sticky left-0 z-30 min-w-[280px] max-w-[340px] border-b border-r border-zinc-800 bg-zinc-900 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              <th className="sticky left-0 z-30 min-w-[280px] max-w-[340px] border-b border-r border-zinc-200 bg-white px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 Daftar Pekerjaan
               </th>
               {weeks.map((w, idx) => (
                 <th
                   key={w.id}
-                  className="relative min-w-[78px] border-b border-r border-zinc-800 px-2 py-2 text-center font-medium"
+                  className="relative min-w-[78px] border-b border-r border-zinc-200 px-2 py-2 text-center font-medium"
                 >
-                  <div className="text-[10px] font-normal text-zinc-400">
+                  <div className="text-[10px] font-normal text-zinc-500">
                     {formatShortDateId(w.startDate)}
                   </div>
-                  <div className="mt-0.5 text-xs font-bold text-zinc-100">
+                  <div className="mt-0.5 text-xs font-bold text-zinc-900">
                     {w.label}
                   </div>
                   <div className="text-[10px] font-normal text-zinc-500">
@@ -180,19 +180,19 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-zinc-800/60">
+          <tbody className="divide-y divide-zinc-200/60">
             {rows.map((row) => {
               if (row.type === "category") {
                 return (
                   <tr
                     key={row.id}
                     onClick={() => toggleExpand(row.id)}
-                    className="cursor-pointer bg-zinc-900/90 font-semibold text-zinc-100 hover:bg-zinc-900"
+                    className="cursor-pointer bg-white font-semibold text-zinc-900 hover:bg-zinc-100"
                   >
-                    <td className="sticky left-0 z-10 border-r border-zinc-800 bg-zinc-900 px-3 py-2.5">
+                    <td className="sticky left-0 z-10 border-r border-zinc-200 bg-white px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         {row.isExpanded ? (
-                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-900" />
                         ) : (
                           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
                         )}
@@ -202,7 +202,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                     {weeks.map((w) => (
                       <td
                         key={w.id}
-                        className="border-r border-zinc-800/50 bg-zinc-900/50"
+                        className="border-r border-zinc-200/50 bg-white"
                       />
                     ))}
                   </tr>
@@ -214,12 +214,12 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                   <tr
                     key={row.id}
                     onClick={() => toggleExpand(row.id)}
-                    className="cursor-pointer bg-zinc-900/40 font-medium text-amber-200/90 hover:bg-zinc-900/60"
+                    className="cursor-pointer bg-white font-medium text-zinc-900/90 hover:bg-zinc-50"
                   >
-                    <td className="sticky left-0 z-10 border-r border-zinc-800 bg-zinc-950/95 py-2 pl-7 pr-3">
+                    <td className="sticky left-0 z-10 border-r border-zinc-200 bg-zinc-100/95 py-2 pl-7 pr-3">
                       <div className="flex items-center gap-1.5">
                         {row.isExpanded ? (
-                          <ChevronDown className="h-3 w-3 shrink-0 text-amber-400" />
+                          <ChevronDown className="h-3 w-3 shrink-0 text-zinc-900" />
                         ) : (
                           <ChevronRight className="h-3 w-3 shrink-0 text-zinc-500" />
                         )}
@@ -227,7 +227,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                       </div>
                     </td>
                     {weeks.map((w) => (
-                      <td key={w.id} className="border-r border-zinc-800/40" />
+                      <td key={w.id} className="border-r border-zinc-200/40" />
                     ))}
                   </tr>
                 );
@@ -241,14 +241,14 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                 <tr
                   key={row.id}
                   onClick={() => onSelectTask(task)}
-                  className="cursor-pointer hover:bg-zinc-900/50"
+                  className="cursor-pointer hover:bg-zinc-100/50"
                 >
-                  <td className="sticky left-0 z-10 border-r border-zinc-800 bg-zinc-950 py-2 pl-10 pr-3">
+                  <td className="sticky left-0 z-10 border-r border-zinc-200 bg-zinc-100 py-2 pl-10 pr-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-zinc-200">
+                      <span className="truncate text-zinc-800">
                         {task.title}
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] font-semibold text-amber-300">
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-zinc-900">
                         {task.progressPct}%
                       </span>
                     </div>
@@ -264,7 +264,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                     return (
                       <td
                         key={w.id}
-                        className="relative border-r border-zinc-800/40 px-1 py-1.5"
+                        className="relative border-r border-zinc-200/40 px-1 py-1.5"
                       >
                         {showToday && (
                           <div
@@ -280,9 +280,9 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                             <div className="h-2.5 w-full rounded bg-blue-500/70" />
                             {/* Actual Progress Bar (Amber) */}
                             {task.progressPct > 0 && (
-                              <div className="h-2 w-full overflow-hidden rounded bg-zinc-800">
+                              <div className="h-2 w-full overflow-hidden rounded bg-zinc-100">
                                 <div
-                                  className="h-full bg-amber-500"
+                                  className="h-full bg-white"
                                   style={{ width: `${task.progressPct}%` }}
                                 />
                               </div>

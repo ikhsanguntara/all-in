@@ -49,8 +49,14 @@ export default async function ProjectSettingsPage({
     categoryParams,
     typeParams,
     specialtyParams,
+    existingItemParams,
   ] = await Promise.all([
-    db.project.findUnique({ where: { id: projectId } }),
+    db.project.findUnique({
+      where: { id: projectId },
+      include: {
+        existingItems: { orderBy: { sortOrder: "asc" } },
+      },
+    }),
     db.projectMember.findMany({
       where: { projectId },
       include: {
@@ -77,6 +83,7 @@ export default async function ProjectSettingsPage({
     getActiveParamsByGroup("KATEGORI_PROYEK"),
     getActiveParamsByGroup("TIPE_PROYEK"),
     getActiveParamsByGroup("KEAHLIAN_TUKANG"),
+    getActiveParamsByGroup("DATA_EKSISTING_MEP"),
   ]);
 
   if (!project) {
@@ -99,6 +106,11 @@ export default async function ProjectSettingsPage({
     targetOpeningDate: toDateInput(project.targetOpeningDate),
     retentionEndDate: toDateInput(project.retentionEndDate),
     status: project.status,
+    existingItems: project.existingItems.map((item) => ({
+      itemType: item.itemType,
+      value: item.value,
+      note: item.note ?? "",
+    })),
     requireReviewBeforeDone: project.requireReviewBeforeDone,
     requirePhotoPerDeliveryItem: project.requirePhotoPerDeliveryItem,
     requireAfterPhotoToComplete: project.requireAfterPhotoToComplete,
@@ -111,15 +123,15 @@ export default async function ProjectSettingsPage({
           <h1 className="text-xl font-semibold tracking-tight">
             {project.name}
           </h1>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-zinc-500">
             {project.mallName} — Unit {project.unitCode}
           </p>
         </div>
 
         <ProjectTabs projectId={project.id} userRole={session.user.role} />
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
-          <h2 className="mb-4 text-sm font-semibold text-zinc-100">
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+          <h2 className="mb-4 text-sm font-semibold text-zinc-900">
             Informasi & Aturan Proyek
           </h2>
           <ProjectForm
@@ -127,6 +139,7 @@ export default async function ProjectSettingsPage({
             initialData={initialData}
             categoryOptions={categoryParams.map((p) => p.label)}
             projectTypeOptions={typeParams.map((p) => p.label)}
+            existingItemTypeOptions={existingItemParams.map((p) => p.label)}
           />
         </div>
 

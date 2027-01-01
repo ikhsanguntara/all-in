@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import {
+  copyWorkshopItemsSchema,
   createWorkshopItemSchema,
   reviewWorkshopItemSchema,
   shipWorkshopItemSchema,
@@ -77,6 +78,80 @@ export async function createWorkshopItemAction(
     return { success: true, data: { id: created.id } };
   } catch (error) {
     return handleActionError(error, "workshop", "createWorkshopItemAction");
+  }
+}
+
+export async function copyWorkshopItemsAction(input: {
+  projectId: string;
+  sourceProjectId: string;
+}): Promise<ActionResult<{ copiedCount: number }>> {
+  try {
+    const session = await requireAuth();
+    requireRole(session, MANAGER_ROLES);
+
+    const parsed = copyWorkshopItemsSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: "Proyek referensi belum dipilih." };
+    }
+
+    const { projectId, sourceProjectId } = parsed.data;
+    if (projectId === sourceProjectId) {
+      return {
+        success: false,
+        error: "Proyek referensi harus berbeda dengan proyek saat ini.",
+      };
+    }
+
+    await Promise.all([
+      requireProjectAccess(session, projectId),
+      requireProjectAccess(session, sourceProjectId),
+    ]);
+
+    const db = getDb();
+    const sourceItems = await db.workshopItem.findMany({
+      where: { projectId: sourceProjectId },
+      orderBy: { createdAt: "asc" },
+    });
+
+    if (sourceItems.length === 0) {
+      return {
+        success: false,
+        error: "Proyek referensi belum memiliki item produksi workshop.",
+      };
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.workshopItem.createMany({
+        data: sourceItems.map((s) => ({
+          projectId,
+          code: s.code,
+          name: s.name,
+          spec: s.spec,
+          qty: s.qty,
+          unit: s.unit,
+          pmNote: s.pmNote,
+          status: "SHOP_DRAWING",
+          progressPct: 0,
+          createdById: session.user.id,
+        })),
+      });
+
+      await tx.auditLog.create({
+        data: {
+          projectId,
+          entityType: "WORKSHOP_ITEM",
+          entityId: projectId,
+          action: "COPY_FROM_PROJECT",
+          newValue: { sourceProjectId, copiedCount: sourceItems.length },
+          userId: session.user.id,
+        },
+      });
+    });
+
+    revalidateWorkshop(projectId);
+    return { success: true, data: { copiedCount: sourceItems.length } };
+  } catch (error) {
+    return handleActionError(error, "workshop", "copyWorkshopItemsAction");
   }
 }
 

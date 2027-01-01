@@ -18,12 +18,20 @@ enum UserRole {
 }
 
 enum ProjectStatus {
+  TENDER
   PLANNED
   ACTIVE
   DELAYED
+  HOLD
+  CANCELLED
   COMPLETED
   MAINTENANCE
   ARCHIVED
+}
+
+enum AcType {
+  FCU
+  AHU
 }
 
 enum WorkShift {
@@ -91,6 +99,44 @@ enum DeliveryItemCondition {
   PARTIAL
 }
 
+enum DeliveryItemSource {
+  WORKSHOP
+  MATERIAL
+  INVENTORY
+  CUSTOM
+}
+
+enum InventoryCondition {
+  GOOD
+  DAMAGED
+  MAINTENANCE
+  LOST
+}
+
+enum MaterialOrderStatus {
+  NEED_ORDER
+  ORDERED
+  PARTIAL
+  READY_SITE
+}
+
+enum MaterialRequestType {
+  MATERIAL
+  TOOL
+}
+
+enum MaterialRequestStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+}
+
+enum DeliveryDispatchStatus {
+  PLANNED
+  LOADED
+  NOT_LOADED
+}
+
 enum GatePassStatus {
   NOT_NEEDED
   REQUESTED
@@ -114,6 +160,8 @@ enum AttachmentEntityType {
   TASK_PROGRESS
   PERMIT_DOC
   WORKSHOP_ITEM
+  SBO_ITEM
+  MATERIAL_SPEC
 }
 
 enum WorkshopItemStatus {
@@ -158,6 +206,8 @@ model User {
   attachments        Attachment[]
   auditLogs          AuditLog[]
   workshopItems      WorkshopItem[]
+  materialRequests   ProjectMaterialRequest[]
+  sboItems           ProjectSboItem[]
 
   @@map("users")
 }
@@ -192,6 +242,10 @@ model Project {
   targetOpeningDate           DateTime?     @map("target_opening_date")
   retentionEndDate            DateTime?     @map("retention_end_date")
   status                      ProjectStatus @default(PLANNED)
+  smokeDetectorCount          Int?          @map("smoke_detector_count")
+  sprinklerCount              Int?          @map("sprinkler_count")
+  acType                      AcType?       @map("ac_type")
+  existingPower               String?       @map("existing_power")
   requireReviewBeforeDone     Boolean       @default(true) @map("require_review_before_done")
   requirePhotoPerDeliveryItem Boolean       @default(true) @map("require_photo_per_delivery_item")
   requireAfterPhotoToComplete Boolean       @default(true) @map("require_after_photo_to_complete")
@@ -211,9 +265,29 @@ model Project {
   attachments      Attachment[]
   auditLogs        AuditLog[]
   workshopItems    WorkshopItem[]
+  existingItems    ProjectExistingItem[]
+  materialSpecs    ProjectMaterialSpec[]
+  materialRequests ProjectMaterialRequest[]
+  sboItems         ProjectSboItem[]
 
   @@index([status])
   @@map("projects")
+}
+
+model ProjectExistingItem {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  itemType  String   @map("item_type")
+  value     String
+  note      String?
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_existing_items")
 }
 
 model ProjectMember {
@@ -369,19 +443,32 @@ model Delivery {
 }
 
 model DeliveryItem {
-  id          String                 @id @default(cuid())
-  deliveryId  String                 @map("delivery_id")
-  materialId  String                 @map("material_id")
-  supplyBy    SupplyBy               @default(CONTRACTOR) @map("supply_by")
-  qty         Decimal                @db.Decimal(12, 2)
-  receivedQty Decimal?               @map("received_qty") @db.Decimal(12, 2)
-  condition   DeliveryItemCondition?
-  note        String?
+  id             String                 @id @default(cuid())
+  deliveryId     String                 @map("delivery_id")
+  sourceType      DeliveryItemSource     @default(MATERIAL) @map("source_type")
+  materialId      String?                @map("material_id")
+  workshopItemId  String?                @map("workshop_item_id")
+  inventoryItemId String?                @map("inventory_item_id")
+  itemCode        String?                @map("item_code")
+  itemName       String                 @default("") @map("item_name")
+  itemUnit       String                 @default("pcs") @map("item_unit")
+  supplyBy       SupplyBy               @default(CONTRACTOR) @map("supply_by")
+  qty            Decimal                @db.Decimal(12, 2)
+  loadedQty      Decimal?               @map("loaded_qty") @db.Decimal(12, 2)
+  dispatchStatus DeliveryDispatchStatus @default(PLANNED) @map("dispatch_status")
+  dispatchNote   String?                @map("dispatch_note")
+  receivedQty    Decimal?               @map("received_qty") @db.Decimal(12, 2)
+  condition      DeliveryItemCondition?
+  note           String?
 
-  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
-  material Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  delivery      Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  material      Material?      @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  workshopItem  WorkshopItem?  @relation(fields: [workshopItemId], references: [id], onDelete: SetNull)
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
 
   @@index([deliveryId])
+  @@index([workshopItemId])
+  @@index([inventoryItemId])
   @@map("delivery_items")
 }
 
@@ -540,8 +627,9 @@ model WorkshopItem {
   createdAt    DateTime           @default(now()) @map("created_at")
   updatedAt    DateTime           @updatedAt @map("updated_at")
 
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy User    @relation(fields: [createdById], references: [id])
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy     User           @relation(fields: [createdById], references: [id])
+  deliveryItems DeliveryItem[]
 
   @@index([projectId, status])
   @@map("workshop_items")
@@ -576,4 +664,97 @@ model Param {
   @@unique([groupId, code])
   @@index([groupId, isActive, sortOrder])
   @@map("params")
+}
+
+model InventoryItem {
+  id        String             @id @default(cuid())
+  code      String             @unique
+  name      String
+  category  String
+  unit      String
+  qty       Int                @default(1)
+  condition InventoryCondition @default(GOOD)
+  location  String?
+  note      String?
+  isActive  Boolean            @default(true) @map("is_active")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+
+  deliveryItems    DeliveryItem[]
+  materialRequests ProjectMaterialRequest[]
+
+  @@index([condition, isActive])
+  @@map("inventory_items")
+}
+
+model ProjectMaterialSpec {
+  id            String              @id @default(cuid())
+  projectId     String              @map("project_id")
+  category      String
+  itemName      String              @map("item_name")
+  brand         String?
+  code          String?
+  specification String
+  locationArea  String?             @map("location_area")
+  supplier      String?
+  pic           String?
+  qty           Decimal?            @db.Decimal(12, 2)
+  unit          String?
+  price         Decimal?            @db.Decimal(14, 2)
+  sampleStatus  String?             @map("sample_status")
+  orderStatus   MaterialOrderStatus @default(NEED_ORDER) @map("order_status")
+  note          String?
+  sortOrder     Int                 @default(0) @map("sort_order")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_material_specs")
+}
+
+model ProjectMaterialRequest {
+  id              String                @id @default(cuid())
+  projectId       String                @map("project_id")
+  category        String
+  requestType     MaterialRequestType   @default(MATERIAL) @map("request_type")
+  inventoryItemId String?               @map("inventory_item_id")
+  itemName        String                @map("item_name")
+  qty             Decimal               @db.Decimal(12, 2)
+  unit            String
+  note            String?
+  status          MaterialRequestStatus @default(PROPOSED)
+  requestedById   String                @map("requested_by_id")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  requestedBy   User           @relation(fields: [requestedById], references: [id])
+
+  @@index([projectId, category])
+  @@index([inventoryItemId])
+  @@map("project_material_requests")
+}
+
+model ProjectSboItem {
+  id             String                @id @default(cuid())
+  projectId      String                @map("project_id")
+  itemName       String                @map("item_name")
+  qty            Decimal               @db.Decimal(12, 2)
+  unit           String
+  clientDoNumber String?               @map("client_do_number")
+  receivedDate   DateTime?             @map("received_date")
+  condition      DeliveryItemCondition @default(OK)
+  note           String?
+  createdById    String                @map("created_by_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@index([projectId, createdAt])
+  @@map("project_sbo_items")
 }

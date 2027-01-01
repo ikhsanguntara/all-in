@@ -8,6 +8,7 @@ const PROTECTED_PREFIXES = [
   "/users",
   "/params",
   "/catalog",
+  "/inventory",
   "/projects",
 ];
 
@@ -36,6 +37,7 @@ export const config = {
     "/users/:path*",
     "/params/:path*",
     "/catalog/:path*",
+    "/inventory/:path*",
     "/projects/:path*",
   ],
 };

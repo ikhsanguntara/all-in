@@ -212,8 +212,8 @@ export function ProjectSettingsPanel({
           role="status"
           className={`rounded-lg border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-              : "border-red-500/30 bg-red-500/10 text-red-400"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {feedback.message}
@@ -221,10 +221,10 @@ export function ProjectSettingsPanel({
       )}
 
       {/* Anggota Proyek */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-4">
+      <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-amber-400" />
+            <Users className="h-4 w-4 text-zinc-900" />
             <h2 className="text-sm font-semibold">
               Anggota Proyek (Akses Supervisor / Mandor)
             </h2>
@@ -233,7 +233,7 @@ export function ProjectSettingsPanel({
             type="button"
             onClick={() => setShowMemberModal(true)}
             disabled={assignableUsers.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-900 disabled:opacity-50"
           >
             <UserPlus className="h-3.5 w-3.5" />
             Tugaskan Anggota
@@ -247,14 +247,14 @@ export function ProjectSettingsPanel({
         >
           <form onSubmit={handleAddMember} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-medium text-zinc-700">
                 Pengguna
               </label>
               <select
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 disabled={isPending || assignableUsers.length === 0}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
               >
                 {assignableUsers.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -265,7 +265,7 @@ export function ProjectSettingsPanel({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-medium text-zinc-700">
                 Role di Proyek
               </label>
               <select
@@ -274,7 +274,7 @@ export function ProjectSettingsPanel({
                   setSelectedRole(e.target.value as ProjectMemberRole)
                 }
                 disabled={isPending}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
               >
                 {PROJECT_MEMBER_ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -288,14 +288,14 @@ export function ProjectSettingsPanel({
               <button
                 type="button"
                 onClick={() => setShowMemberModal(false)}
-                className="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs text-zinc-300"
+                className="rounded-lg border border-zinc-300 px-3.5 py-2 text-xs text-zinc-700"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isPending || !selectedUserId}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-900 disabled:opacity-50"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 Simpan
@@ -305,19 +305,19 @@ export function ProjectSettingsPanel({
         </Modal>
 
         {members.length === 0 ? (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-zinc-500">
             Belum ada anggota proyek yang ditugaskan.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-950/50">
+          <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-zinc-50">
             {members.map((m) => (
               <div
                 key={m.id}
                 className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
               >
                 <div>
-                  <p className="font-medium text-zinc-100">{m.name}</p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="font-medium text-zinc-900">{m.name}</p>
+                  <p className="text-xs text-zinc-500">
                     {m.email} · {PROJECT_MEMBER_ROLE_LABELS[m.projectRole]}
                   </p>
                 </div>
@@ -325,7 +325,7 @@ export function ProjectSettingsPanel({
                   type="button"
                   onClick={() => handleRemoveMember(m.id)}
                   disabled={isPending}
-                  className="rounded-md border border-red-500/30 p-1.5 text-red-400 hover:bg-red-500/10"
+                  className="rounded-md border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
                   title="Hapus dari proyek"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -337,16 +337,16 @@ export function ProjectSettingsPanel({
       </section>
 
       {/* Master Tukang Proyek */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-4">
+      <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <HardHat className="h-4 w-4 text-amber-400" />
+            <HardHat className="h-4 w-4 text-zinc-900" />
             <h2 className="text-sm font-semibold">Daftar Tukang Proyek</h2>
           </div>
           <button
             type="button"
             onClick={() => setShowWorkerModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-900"
           >
             <Plus className="h-3.5 w-3.5" />
             Tambah Tukang
@@ -360,7 +360,7 @@ export function ProjectSettingsPanel({
         >
           <form onSubmit={handleAddWorker} className="space-y-3">
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-medium text-zinc-700">
                 Nama Tukang
               </label>
               <input
@@ -370,11 +370,11 @@ export function ProjectSettingsPanel({
                 value={workerName}
                 onChange={(e) => setWorkerName(e.target.value)}
                 placeholder="Nama tukang"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-medium text-zinc-700">
                 No. HP (Opsional)
               </label>
               <input
@@ -382,18 +382,18 @@ export function ProjectSettingsPanel({
                 value={workerPhone}
                 onChange={(e) => setWorkerPhone(e.target.value)}
                 placeholder="0812..."
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-medium text-zinc-700">
                 Keahlian
               </label>
               {specialtyOptions.length > 0 ? (
                 <select
                   value={workerSpecialty}
                   onChange={(e) => setWorkerSpecialty(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
                 >
                   {specialtyOptions.map((s) => (
                     <option key={s} value={s}>
@@ -409,7 +409,7 @@ export function ProjectSettingsPanel({
                   value={workerSpecialty}
                   onChange={(e) => setWorkerSpecialty(e.target.value)}
                   placeholder="Mis. Sipil, MEP, Furniture"
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
                 />
               )}
             </div>
@@ -417,14 +417,14 @@ export function ProjectSettingsPanel({
               <button
                 type="button"
                 onClick={() => setShowWorkerModal(false)}
-                className="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs text-zinc-300"
+                className="rounded-lg border border-zinc-300 px-3.5 py-2 text-xs text-zinc-700"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-900 disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Simpan Tukang
@@ -434,30 +434,30 @@ export function ProjectSettingsPanel({
         </Modal>
 
         {workers.length === 0 ? (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-zinc-500">
             Belum ada tukang terdaftar di proyek ini.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-950/50">
+          <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-zinc-50">
             {workers.map((w) => (
               <div
                 key={w.id}
                 className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
               >
                 <div>
-                  <p className="font-medium text-zinc-100">
+                  <p className="font-medium text-zinc-900">
                     {w.name}{" "}
                     <span
                       className={`ml-1.5 rounded-full px-2 py-0.5 text-[10px] ${
                         w.isActive
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-red-500/15 text-red-400"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-red-50 text-red-700"
                       }`}
                     >
                       {w.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-zinc-500">
                     {w.specialty}
                     {w.phone ? ` · ${w.phone}` : ""}
                   </p>
@@ -466,7 +466,7 @@ export function ProjectSettingsPanel({
                   type="button"
                   onClick={() => handleToggleWorker(w)}
                   disabled={isPending}
-                  className="rounded-md border border-zinc-700 p-1.5 text-zinc-300 hover:bg-zinc-800"
+                  className="rounded-md border border-zinc-300 p-1.5 text-zinc-700 hover:bg-zinc-100"
                   title={w.isActive ? "Nonaktifkan" : "Aktifkan"}
                 >
                   <Power className="h-3.5 w-3.5" />
@@ -478,13 +478,13 @@ export function ProjectSettingsPanel({
       </section>
 
       {/* Hapus Proyek */}
-      <section className="rounded-xl border border-red-500/30 bg-red-500/5 p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-red-400">
+      <section className="rounded-xl border border-red-200 bg-red-50 p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-red-600">
           Zona Berbahaya — Hapus Proyek Permanen
         </h2>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-zinc-500">
           Ketik persis nama proyek{" "}
-          <span className="font-semibold text-zinc-200">{projectName}</span>{" "}
+          <span className="font-semibold text-zinc-800">{projectName}</span>{" "}
           untuk menghapus seluruh data proyek ini secara permanen.
         </p>
         <form
@@ -496,7 +496,7 @@ export function ProjectSettingsPanel({
             value={confirmDeleteName}
             onChange={(e) => setConfirmDeleteName(e.target.value)}
             placeholder={projectName}
-            className="flex-1 rounded-lg border border-red-500/30 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="flex-1 rounded-lg border border-red-200 bg-zinc-100 px-3 py-2 text-sm text-zinc-900"
           />
           <button
             type="submit"

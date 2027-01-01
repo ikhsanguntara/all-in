@@ -65,3 +65,8 @@ export const shipWorkshopItemSchema = z.object({
   projectId: z.string().min(1),
   itemId: z.string().min(1),
 });
+
+export const copyWorkshopItemsSchema = z.object({
+  projectId: z.string().min(1, "ID proyek wajib diisi"),
+  sourceProjectId: z.string().min(1, "Proyek referensi wajib dipilih"),
+});

@@ -5,6 +5,26 @@ import {
   WORK_SHIFTS,
 } from "@/lib/constants";
 
+export const projectExistingItemSchema = z.object({
+  itemType: z
+    .string()
+    .trim()
+    .min(1, "Jenis item eksisting wajib dipilih")
+    .max(80, "Jenis item maksimal 80 karakter"),
+  value: z
+    .string()
+    .trim()
+    .min(1, "Jumlah / spesifikasi item wajib diisi")
+    .max(120, "Jumlah / spesifikasi maksimal 120 karakter"),
+  note: z
+    .string()
+    .trim()
+    .max(200, "Catatan maksimal 200 karakter")
+    .optional()
+    .nullable()
+    .transform((val) => (val ? val : null)),
+});
+
 const optionalDateSchema = z
   .string()
   .trim()
@@ -63,6 +83,7 @@ const projectBaseSchema = z.object({
   targetOpeningDate: optionalDateSchema,
   retentionEndDate: optionalDateSchema,
   status: z.enum(PROJECT_STATUSES, { message: "Status proyek tidak valid" }),
+  existingItems: z.array(projectExistingItemSchema).max(50).optional().default([]),
   requireReviewBeforeDone: z.boolean().default(true),
   requirePhotoPerDeliveryItem: z.boolean().default(true),
   requireAfterPhotoToComplete: z.boolean().default(true),
