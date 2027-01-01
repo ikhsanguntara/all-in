@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { FolderKanban, Plus, Search } from "lucide-react";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 import {
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
@@ -36,6 +37,8 @@ export function ProjectListClient({
 }: ProjectListClientProps) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | ProjectStatus>("ALL");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(9);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -86,16 +89,20 @@ export function ProjectListClient({
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Cari nama proyek, mall, unit, atau brand..."
             className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-zinc-900 focus:outline-none"
           />
         </div>
         <select
           value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as "ALL" | ProjectStatus)
-          }
+          onChange={(e) => {
+            setStatusFilter(e.target.value as "ALL" | ProjectStatus);
+            setPage(1);
+          }}
           aria-label="Filter status proyek"
           className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
         >
@@ -134,45 +141,57 @@ export function ProjectListClient({
           )}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((project) => {
-            const countdown = formatOpeningCountdown(project.targetOpeningDate);
-            return (
-              <Link
-                key={project.id}
-                href={`/projects/${project.id}`}
-                className="rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 hover:bg-zinc-100"
-              >
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                      {project.projectType}
-                    </span>
-                    <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
-                      {PROJECT_STATUS_LABELS[project.status]}
-                    </span>
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {paginateItems(filtered, page, pageSize).map((project) => {
+              const countdown = formatOpeningCountdown(project.targetOpeningDate);
+              return (
+                <Link
+                  key={project.id}
+                  href={`/projects/${project.id}`}
+                  className="rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 hover:bg-zinc-100"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
+                        {project.projectType}
+                      </span>
+                      <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
+                        {PROJECT_STATUS_LABELS[project.status]}
+                      </span>
+                    </div>
+                    <h2 className="font-semibold leading-snug text-zinc-900">
+                      {project.name}
+                    </h2>
                   </div>
-                  <h2 className="font-semibold leading-snug text-zinc-900">
-                    {project.name}
-                  </h2>
-                </div>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {project.mallName} — Unit {project.unitCode}
-                </p>
-                <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500">
-                  <span>
-                    {formatDateId(project.startDate)} –{" "}
-                    {formatDateId(project.endDate)}
-                  </span>
-                  {countdown && (
-                    <span className="rounded bg-white/15 px-1.5 py-0.5 font-semibold text-zinc-900">
-                      {countdown}
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {project.mallName} — Unit {project.unitCode}
+                  </p>
+                  <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500">
+                    <span>
+                      {formatDateId(project.startDate)} –{" "}
+                      {formatDateId(project.endDate)}
                     </span>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
+                    {countdown && (
+                      <span className="rounded bg-white/15 px-1.5 py-0.5 font-semibold text-zinc-900">
+                        {countdown}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+            <Pagination
+              totalItems={filtered.length}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[9, 18, 36]}
+            />
+          </div>
         </div>
       )}
     </div>

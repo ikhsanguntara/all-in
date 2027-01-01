@@ -256,14 +256,25 @@ export function InventoryPanel({
         </div>
       )}
 
-      {showCreateForm && (
-        <form
-          onSubmit={handleCreate}
-          className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5"
-        >
-          <h2 className="text-sm font-semibold text-zinc-900">
-            Tambah Item Inventaris Baru
-          </h2>
+      <Modal
+        open={showCreateForm}
+        onClose={() => {
+          setShowCreateForm(false);
+          setFeedback(null);
+        }}
+        title="Tambah Item Inventaris Baru"
+        subtitle="Daftarkan alat kerja baru ke Master Inventaris perusahaan."
+        size="2xl"
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          {feedback?.type === "error" && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            >
+              {feedback.message}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-zinc-700">
@@ -395,8 +406,8 @@ export function InventoryPanel({
               <label className="block text-xs font-medium text-zinc-700">
                 Catatan (Opsional)
               </label>
-              <input
-                type="text"
+              <textarea
+                rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Keterangan tambahan kondisi atau kelengkapan..."
@@ -404,7 +415,14 @@ export function InventoryPanel({
               />
             </div>
           </div>
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              Batal
+            </button>
             <button
               type="submit"
               disabled={isPending}
@@ -415,7 +433,7 @@ export function InventoryPanel({
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       {/* Search & Filter Kondisi Barang */}
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -555,10 +573,21 @@ export function InventoryPanel({
 
       <Modal
         open={Boolean(editing)}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          setEditing(null);
+          setFeedback(null);
+        }}
         title="Edit Item Inventaris"
       >
         <form onSubmit={handleUpdate} className="space-y-3">
+          {feedback?.type === "error" && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            >
+              {feedback.message}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-zinc-700">

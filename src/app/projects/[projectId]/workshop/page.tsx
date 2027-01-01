@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectTabs } from "@/components/projects/ProjectTabs";
 import { WorkshopPanel } from "@/components/workshop/WorkshopPanel";
-import { AuthError, requirePageAuth, requireProjectAccess } from "@/lib/auth";
+import { AuthError, requirePageRole, requireProjectAccess } from "@/lib/auth";
+import { PROJECT_MENU_ROLES } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { getActiveParamsByGroup } from "@/lib/params";
 
@@ -13,7 +14,7 @@ export default async function ProjectWorkshopPage({
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const session = await requirePageAuth();
+  const session = await requirePageRole(PROJECT_MENU_ROLES.WORKSHOP);
   const { projectId } = await params;
 
   try {

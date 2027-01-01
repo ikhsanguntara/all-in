@@ -2,7 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectTabs } from "@/components/projects/ProjectTabs";
 import { ProjectTrackerPanel } from "@/components/tracker/ProjectTrackerPanel";
-import { AuthError, requirePageAuth, requireProjectAccess } from "@/lib/auth";
+import {
+  AuthError,
+  requirePageRole,
+  requireProjectAccess,
+} from "@/lib/auth";
+import { PROJECT_MENU_ROLES } from "@/lib/constants";
 import {
   buildSCurveSeries,
   calculateProjectProgressSummary,
@@ -16,7 +21,7 @@ export default async function ProjectTrackerPage({
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const session = await requirePageAuth();
+  const session = await requirePageRole(PROJECT_MENU_ROLES.TRACKER);
   const { projectId } = await params;
 
   try {

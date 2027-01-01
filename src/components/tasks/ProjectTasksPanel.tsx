@@ -83,7 +83,19 @@ export function ProjectTasksPanel({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [tasks, setTasks] = useState<ProjectTaskRow[]>(initialTasks);
+  const [prevInitialTasks, setPrevInitialTasks] =
+    useState<ProjectTaskRow[]>(initialTasks);
   const [selectedTask, setSelectedTask] = useState<ProjectTaskRow | null>(null);
+
+  if (prevInitialTasks !== initialTasks) {
+    setPrevInitialTasks(initialTasks);
+    setTasks(initialTasks);
+    if (selectedTask) {
+      setSelectedTask(
+        initialTasks.find((t) => t.id === selectedTask.id) ?? null
+      );
+    }
+  }
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | TaskStatus | "OVERDUE">("ALL");

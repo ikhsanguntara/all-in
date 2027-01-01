@@ -270,3 +270,27 @@ export const receiveDeliverySchema = z.object({
     )
     .min(1, "Item penerimaan wajib diisi"),
 });
+
+export const returnInventoryToolSchema = z.object({
+  projectId: z.string().min(1, "projectId wajib diisi"),
+  deliveryItemId: z.string().min(1, "deliveryItemId wajib diisi"),
+  returnedQty: z.coerce
+    .number({ message: "Qty kembali baik harus berupa angka" })
+    .int("Qty kembali baik harus bilangan bulat")
+    .min(0, "Qty kembali baik tidak boleh negatif"),
+  damagedQty: z.coerce
+    .number({ message: "Qty rusak harus berupa angka" })
+    .int("Qty rusak harus bilangan bulat")
+    .min(0, "Qty rusak tidak boleh negatif"),
+  lostQty: z.coerce
+    .number({ message: "Qty hilang harus berupa angka" })
+    .int("Qty hilang harus bilangan bulat")
+    .min(0, "Qty hilang tidak boleh negatif"),
+  returnNote: z
+    .string()
+    .trim()
+    .max(500, "Catatan pengembalian maksimal 500 karakter")
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});

@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { SboPanel } from "@/components/materials/SboPanel";
 import { ProjectTabs } from "@/components/projects/ProjectTabs";
-import { AuthError, requirePageAuth, requireProjectAccess } from "@/lib/auth";
+import { AuthError, requirePageRole, requireProjectAccess } from "@/lib/auth";
+import { PROJECT_MENU_ROLES } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { getActiveParamsByGroup } from "@/lib/params";
 
@@ -13,7 +14,7 @@ export default async function ProjectSboPage({
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const session = await requirePageAuth();
+  const session = await requirePageRole(PROJECT_MENU_ROLES.SBO);
   const { projectId } = await params;
 
   try {
@@ -82,6 +83,7 @@ export default async function ProjectSboPage({
             id: s.id,
             itemName: s.itemName,
             qty: Number(s.qty),
+            receivedQty: Number(s.receivedQty),
             unit: s.unit,
             clientDoNumber: s.clientDoNumber,
             receivedDate: s.receivedDate ? s.receivedDate.toISOString() : null,

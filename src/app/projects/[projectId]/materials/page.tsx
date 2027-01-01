@@ -203,6 +203,13 @@ export default async function ProjectMaterialsPage({
                 item.receivedQty !== null ? Number(item.receivedQty) : null,
               condition: item.condition,
               note: item.note,
+              returnedQty: item.returnedQty,
+              damagedQty: item.damagedQty,
+              lostQty: item.lostQty,
+              returnNote: item.returnNote,
+              returnedAt: item.returnedAt
+                ? item.returnedAt.toISOString()
+                : null,
             })),
           }))}
           attachments={attachments}

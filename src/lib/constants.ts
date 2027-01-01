@@ -33,6 +33,12 @@ export const WAREHOUSE_STAFF_ROLES: readonly UserRole[] = [
   "OWNER",
   "WAREHOUSE",
 ];
+export const DELIVERY_SCHEDULE_ROLES: readonly UserRole[] = [
+  "ADMIN",
+  "OWNER",
+  "PM",
+  "WAREHOUSE",
+];
 export const WORKSHOP_ROLES: readonly UserRole[] = [
   "ADMIN",
   "OWNER",
@@ -45,6 +51,23 @@ export const FIELD_ROLES: readonly UserRole[] = [
   "PM",
   "SUPERVISOR",
 ];
+
+/**
+ * Sumber kebenaran tunggal visibilitas & akses menu per proyek untuk 7 role.
+ */
+export const PROJECT_MENU_ROLES = {
+  OVERVIEW: USER_ROLES,
+  TASKS: FIELD_ROLES,
+  TRACKER: MANAGER_ROLES,
+  PREPARING: USER_ROLES,
+  MATERIALS: USER_ROLES,
+  SBO: ["ADMIN", "OWNER", "PM", "SUPERVISOR", "WAREHOUSE", "PURCHASING"] as readonly UserRole[],
+  WORKSHOP: ["ADMIN", "OWNER", "PM", "WORKSHOP", "WAREHOUSE"] as readonly UserRole[],
+  PHOTOS: USER_ROLES,
+  ACTIVITY: FIELD_ROLES,
+  IMPORT: MANAGER_ROLES,
+  SETTINGS: MANAGER_ROLES,
+} as const;
 
 export const PROJECT_STATUSES = [
   "TENDER",
@@ -203,16 +226,37 @@ export const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
   CANCELLED: "Dibatalkan",
 };
 
-export const DELIVERY_ITEM_CONDITIONS = ["OK", "DAMAGED", "PARTIAL"] as const;
+export const DELIVERY_ITEM_CONDITIONS = [
+  "NOT_RECEIVED",
+  "OK",
+  "DAMAGED",
+  "PARTIAL",
+] as const;
 export type DeliveryItemCondition = (typeof DELIVERY_ITEM_CONDITIONS)[number];
 
 export const DELIVERY_ITEM_CONDITION_LABELS: Record<
   DeliveryItemCondition,
   string
 > = {
+  NOT_RECEIVED: "Belum Diterima",
   OK: "Baik / Lengkap",
   DAMAGED: "Rusak",
   PARTIAL: "Kurang / Sebagian",
+};
+
+export const SBO_ITEM_CONDITIONS = [
+  "NOT_RECEIVED",
+  "OK",
+  "PARTIAL",
+  "DAMAGED",
+] as const;
+export type SboItemCondition = (typeof SBO_ITEM_CONDITIONS)[number];
+
+export const SBO_ITEM_CONDITION_LABELS: Record<SboItemCondition, string> = {
+  NOT_RECEIVED: "Belum Diterima",
+  OK: "Baik / Lengkap",
+  PARTIAL: "Kurang / Sebagian",
+  DAMAGED: "Rusak",
 };
 
 export const DELIVERY_ITEM_SOURCES = [

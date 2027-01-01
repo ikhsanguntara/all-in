@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type ActionResult, handleActionError } from "@/lib/action-utils";
+import { recordAuditLog } from "@/lib/audit";
 import { requireAuth, requireProjectAccess, requireRole } from "@/lib/auth";
 import { FIELD_ROLES, MANAGER_ROLES } from "@/lib/constants";
 import {
@@ -519,9 +520,24 @@ export async function toggleAttachmentClientVisibleAction(input: {
     await requireProjectAccess(session, input.projectId);
 
     const db = getDb();
-    const updated = await db.attachment.updateMany({
-      where: { id: input.attachmentId, projectId: input.projectId },
-      data: { isClientVisible: input.isClientVisible },
+    const updated = await db.$transaction(async (tx) => {
+      const res = await tx.attachment.updateMany({
+        where: { id: input.attachmentId, projectId: input.projectId },
+        data: { isClientVisible: input.isClientVisible },
+      });
+
+      if (res.count > 0) {
+        await recordAuditLog(tx, {
+          projectId: input.projectId,
+          entityType: "ATTACHMENT",
+          entityId: input.attachmentId,
+          action: "UPDATE",
+          newValue: { isClientVisible: input.isClientVisible },
+          userId: session.user.id,
+        });
+      }
+
+      return res;
     });
 
     if (updated.count === 0) {

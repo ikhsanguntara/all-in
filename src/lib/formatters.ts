@@ -1,21 +1,49 @@
 import { differenceInCalendarDays, format } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
 import { DELIVERY_CODE_PREFIX } from "./constants";
 
 function toDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
+const WIB_TZ = "Asia/Jakarta";
+
+const dateIdFormatter = new Intl.DateTimeFormat("id-ID", {
+  timeZone: WIB_TZ,
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+const shortDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  timeZone: WIB_TZ,
+  day: "2-digit",
+  month: "2-digit",
+  year: "2-digit",
+});
+
+const dateTimePartsFormatter = new Intl.DateTimeFormat("id-ID", {
+  timeZone: WIB_TZ,
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 export function formatDateId(value: Date | string): string {
-  return format(toDate(value), "dd MMM yyyy", { locale: idLocale });
+  return dateIdFormatter.format(toDate(value));
 }
 
 export function formatShortDateId(value: Date | string): string {
-  return format(toDate(value), "dd/MM/yy", { locale: idLocale });
+  return shortDateFormatter.format(toDate(value));
 }
 
 export function formatDateTimeId(value: Date | string): string {
-  return format(toDate(value), "dd MMM yyyy, HH:mm", { locale: idLocale });
+  const parts = dateTimePartsFormatter.formatToParts(toDate(value));
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("day")} ${get("month")} ${get("year")}, ${get("hour")}:${get("minute")}`;
 }
 
 export function formatPct(value: number, fractionDigits = 1): string {

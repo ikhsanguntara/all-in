@@ -21,6 +21,7 @@ import {
   toggleWorkerStatusAction,
 } from "@/app/actions/workers";
 import { Modal } from "@/components/shared/Modal";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 import {
   PROJECT_MEMBER_ROLES,
   PROJECT_MEMBER_ROLE_LABELS,
@@ -88,6 +89,10 @@ export function ProjectSettingsPanel({
   const [workerSpecialty, setWorkerSpecialty] = useState(
     specialtyOptions[0] ?? ""
   );
+  const [memberPage, setMemberPage] = useState(1);
+  const [memberPageSize, setMemberPageSize] = useState(10);
+  const [workerPage, setWorkerPage] = useState(1);
+  const [workerPageSize, setWorkerPageSize] = useState(10);
 
   const [confirmDeleteName, setConfirmDeleteName] = useState("");
 
@@ -242,10 +247,21 @@ export function ProjectSettingsPanel({
 
         <Modal
           open={showMemberModal}
-          onClose={() => setShowMemberModal(false)}
+          onClose={() => {
+            setShowMemberModal(false);
+            setFeedback(null);
+          }}
           title="Tugaskan Anggota Proyek"
         >
           <form onSubmit={handleAddMember} className="space-y-4">
+            {feedback?.type === "error" && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+              >
+                {feedback.message}
+              </div>
+            )}
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-zinc-700">
                 Pengguna
@@ -309,29 +325,38 @@ export function ProjectSettingsPanel({
             Belum ada anggota proyek yang ditugaskan.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-zinc-50">
-            {members.map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
-              >
-                <div>
-                  <p className="font-medium text-zinc-900">{m.name}</p>
-                  <p className="text-xs text-zinc-500">
-                    {m.email} · {PROJECT_MEMBER_ROLE_LABELS[m.projectRole]}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveMember(m.id)}
-                  disabled={isPending}
-                  className="rounded-md border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
-                  title="Hapus dari proyek"
+          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+            <div className="divide-y divide-zinc-200">
+              {paginateItems(members, memberPage, memberPageSize).map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <p className="font-medium text-zinc-900">{m.name}</p>
+                    <p className="text-xs text-zinc-500">
+                      {m.email} · {PROJECT_MEMBER_ROLE_LABELS[m.projectRole]}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMember(m.id)}
+                    disabled={isPending}
+                    className="rounded-md border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
+                    title="Hapus dari proyek"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <Pagination
+              totalItems={members.length}
+              page={memberPage}
+              pageSize={memberPageSize}
+              onPageChange={setMemberPage}
+              onPageSizeChange={setMemberPageSize}
+            />
           </div>
         )}
       </section>
@@ -355,10 +380,21 @@ export function ProjectSettingsPanel({
 
         <Modal
           open={showWorkerModal}
-          onClose={() => setShowWorkerModal(false)}
+          onClose={() => {
+            setShowWorkerModal(false);
+            setFeedback(null);
+          }}
           title="Tambah Tukang Proyek"
         >
           <form onSubmit={handleAddWorker} className="space-y-3">
+            {feedback?.type === "error" && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+              >
+                {feedback.message}
+              </div>
+            )}
             <div className="space-y-1">
               <label className="block text-xs font-medium text-zinc-700">
                 Nama Tukang
@@ -438,41 +474,50 @@ export function ProjectSettingsPanel({
             Belum ada tukang terdaftar di proyek ini.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-zinc-50">
-            {workers.map((w) => (
-              <div
-                key={w.id}
-                className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
-              >
-                <div>
-                  <p className="font-medium text-zinc-900">
-                    {w.name}{" "}
-                    <span
-                      className={`ml-1.5 rounded-full px-2 py-0.5 text-[10px] ${
-                        w.isActive
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-red-50 text-red-700"
-                      }`}
-                    >
-                      {w.isActive ? "Aktif" : "Nonaktif"}
-                    </span>
-                  </p>
-                  <p className="text-xs text-zinc-500">
-                    {w.specialty}
-                    {w.phone ? ` · ${w.phone}` : ""}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleToggleWorker(w)}
-                  disabled={isPending}
-                  className="rounded-md border border-zinc-300 p-1.5 text-zinc-700 hover:bg-zinc-100"
-                  title={w.isActive ? "Nonaktifkan" : "Aktifkan"}
+          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+            <div className="divide-y divide-zinc-200">
+              {paginateItems(workers, workerPage, workerPageSize).map((w) => (
+                <div
+                  key={w.id}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                 >
-                  <Power className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <p className="font-medium text-zinc-900">
+                      {w.name}{" "}
+                      <span
+                        className={`ml-1.5 rounded-full px-2 py-0.5 text-[10px] ${
+                          w.isActive
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-red-50 text-red-700"
+                        }`}
+                      >
+                        {w.isActive ? "Aktif" : "Nonaktif"}
+                      </span>
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      {w.specialty}
+                      {w.phone ? ` · ${w.phone}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleWorker(w)}
+                    disabled={isPending}
+                    className="rounded-md border border-zinc-300 p-1.5 text-zinc-700 hover:bg-zinc-100"
+                    title={w.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  >
+                    <Power className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <Pagination
+              totalItems={workers.length}
+              page={workerPage}
+              pageSize={workerPageSize}
+              onPageChange={setWorkerPage}
+              onPageSizeChange={setWorkerPageSize}
+            />
           </div>
         )}
       </section>

@@ -135,7 +135,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
           Rencana
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded bg-white" />
+          <span className="h-2.5 w-4 rounded bg-amber-500" />
           Aktual Progres (%)
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -280,9 +280,9 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                             <div className="h-2.5 w-full rounded bg-blue-500/70" />
                             {/* Actual Progress Bar (Amber) */}
                             {task.progressPct > 0 && (
-                              <div className="h-2 w-full overflow-hidden rounded bg-zinc-100">
+                              <div className="h-2 w-full overflow-hidden rounded bg-zinc-200">
                                 <div
-                                  className="h-full bg-white"
+                                  className="h-full bg-amber-500"
                                   style={{ width: `${task.progressPct}%` }}
                                 />
                               </div>

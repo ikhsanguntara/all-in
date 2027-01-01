@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Loader2, Plus } from "lucide-react";
 import { createShiftLogAction } from "@/app/actions/permits";
 import { Modal } from "@/components/shared/Modal";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 import { SCurveChart } from "@/components/shared/SCurveChart";
 import type {
   CategoryProgressSummary,
@@ -70,6 +71,10 @@ export function ProjectTrackerPanel({
   const [manpowerCount, setManpowerCount] = useState("6");
   const [summary, setSummary] = useState("");
   const [blockers, setBlockers] = useState("");
+  const [shiftPage, setShiftPage] = useState(1);
+  const [shiftPageSize, setShiftPageSize] = useState(5);
+  const [progressPage, setProgressPage] = useState(1);
+  const [progressPageSize, setProgressPageSize] = useState(10);
 
   function handleCreateShift(e: React.FormEvent) {
     e.preventDefault();
@@ -300,25 +305,35 @@ export function ProjectTrackerPanel({
         </Modal>
 
         {shiftLogs.length > 0 && (
-          <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-zinc-50">
-            {shiftLogs.map((log) => (
-              <div key={log.id} className="p-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-zinc-900">
-                    {formatDateId(log.shiftDate)} ·{" "}
-                    {WORK_SHIFT_LABELS[log.shiftType]} · {log.manpowerCount}{" "}
-                    tukang
-                  </span>
-                  <span className="text-zinc-500">{log.createdByName}</span>
+          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+            <div className="divide-y divide-zinc-200">
+              {paginateItems(shiftLogs, shiftPage, shiftPageSize).map((log) => (
+                <div key={log.id} className="p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-zinc-900">
+                      {formatDateId(log.shiftDate)} ·{" "}
+                      {WORK_SHIFT_LABELS[log.shiftType]} · {log.manpowerCount}{" "}
+                      tukang
+                    </span>
+                    <span className="text-zinc-500">{log.createdByName}</span>
+                  </div>
+                  <p className="mt-1 text-zinc-800">{log.summary}</p>
+                  {log.blockers && (
+                    <p className="mt-0.5 text-red-600">
+                      Kendala: {log.blockers}
+                    </p>
+                  )}
                 </div>
-                <p className="mt-1 text-zinc-800">{log.summary}</p>
-                {log.blockers && (
-                  <p className="mt-0.5 text-red-600">
-                    Kendala: {log.blockers}
-                  </p>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
+            <Pagination
+              totalItems={shiftLogs.length}
+              page={shiftPage}
+              pageSize={shiftPageSize}
+              onPageChange={setShiftPage}
+              onPageSizeChange={setShiftPageSize}
+              pageSizeOptions={[5, 10, 25]}
+            />
           </div>
         )}
       </section>
@@ -333,26 +348,35 @@ export function ProjectTrackerPanel({
             Belum ada riwayat perubahan progres.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-zinc-50">
-            {progressLogs.map((pl) => (
-              <div
-                key={pl.id}
-                className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
-              >
-                <div>
-                  <span className="font-medium text-zinc-900">
-                    {pl.taskTitle}
-                  </span>{" "}
-                  <span className="font-semibold text-zinc-900">
-                    → {pl.progressPct}%
+          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+            <div className="divide-y divide-zinc-200">
+              {paginateItems(progressLogs, progressPage, progressPageSize).map((pl) => (
+                <div
+                  key={pl.id}
+                  className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
+                >
+                  <div>
+                    <span className="font-medium text-zinc-900">
+                      {pl.taskTitle}
+                    </span>{" "}
+                    <span className="font-semibold text-zinc-900">
+                      → {pl.progressPct}%
+                    </span>
+                    {pl.note && <p className="text-zinc-500">{pl.note}</p>}
+                  </div>
+                  <span className="text-zinc-500">
+                    {pl.updatedByName} · {formatDateTimeId(pl.createdAt)}
                   </span>
-                  {pl.note && <p className="text-zinc-500">{pl.note}</p>}
                 </div>
-                <span className="text-zinc-500">
-                  {pl.updatedByName} · {formatDateTimeId(pl.createdAt)}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
+            <Pagination
+              totalItems={progressLogs.length}
+              page={progressPage}
+              pageSize={progressPageSize}
+              onPageChange={setProgressPage}
+              onPageSizeChange={setProgressPageSize}
+            />
           </div>
         )}
       </section>

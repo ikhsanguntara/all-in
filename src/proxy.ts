@@ -4,9 +4,11 @@ import { SESSION_COOKIE_NAME } from "@/lib/constants";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/guide",
   "/settings",
   "/users",
   "/params",
+  "/audit-logs",
   "/catalog",
   "/inventory",
   "/projects",
@@ -33,9 +35,11 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/guide/:path*",
     "/settings/:path*",
     "/users/:path*",
     "/params/:path*",
+    "/audit-logs/:path*",
     "/catalog/:path*",
     "/inventory/:path*",
     "/projects/:path*",

@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
+import { recordAuditLog } from "@/lib/audit";
 import {
   AuthError,
   requireAuth,
@@ -301,6 +302,15 @@ export async function POST(request: Request) {
         }
       }
 
+      await recordAuditLog(db, {
+        projectId,
+        entityType: "MATERIAL_SPEC",
+        entityId: projectId,
+        action: "IMPORT",
+        newValue: { importedCount: specs.length, savedImageCount },
+        userId: session.user.id,
+      });
+
       return NextResponse.json({
         importedCount: specs.length,
         savedImageCount,
@@ -340,19 +350,30 @@ export async function POST(request: Request) {
       );
     }
 
-    await db.projectMaterialRequest.createMany({
-      data: requests.map((r) => ({
+    await db.$transaction(async (tx) => {
+      await tx.projectMaterialRequest.createMany({
+        data: requests.map((r) => ({
+          projectId,
+          category: r.category,
+          requestType: "MATERIAL",
+          inventoryItemId: null,
+          itemName: r.itemName,
+          qty: r.qty,
+          unit: r.unit,
+          note: r.note,
+          status: "PROPOSED",
+          requestedById: session.user.id,
+        })),
+      });
+
+      await recordAuditLog(tx, {
         projectId,
-        category: r.category,
-        requestType: "MATERIAL",
-        inventoryItemId: null,
-        itemName: r.itemName,
-        qty: r.qty,
-        unit: r.unit,
-        note: r.note,
-        status: "PROPOSED",
-        requestedById: session.user.id,
-      })),
+        entityType: "MATERIAL_REQUEST",
+        entityId: projectId,
+        action: "IMPORT",
+        newValue: { importedCount: requests.length },
+        userId: session.user.id,
+      });
     });
 
     return NextResponse.json({

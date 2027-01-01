@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectTabs } from "@/components/projects/ProjectTabs";
 import { ProjectTasksPanel } from "@/components/tasks/ProjectTasksPanel";
-import { AuthError, requirePageAuth, requireProjectAccess } from "@/lib/auth";
+import { AuthError, requirePageRole, requireProjectAccess } from "@/lib/auth";
+import { PROJECT_MENU_ROLES } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +15,15 @@ export default async function ProjectTasksPage({
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ view?: string }>;
 }) {
-  const session = await requirePageAuth();
+  const session = await requirePageRole(PROJECT_MENU_ROLES.TASKS);
   const { projectId } = await params;
   const { view } = await searchParams;
-  const initialView = view === "gantt" || view === "table" ? view : "table";
+  const initialView =
+    session.user.role === "SUPERVISOR"
+      ? "gantt"
+      : view === "gantt" || view === "table"
+        ? view
+        : "table";
 
   try {
     await requireProjectAccess(session, projectId);

@@ -17,6 +17,7 @@ import {
   updateUserAction,
 } from "@/app/actions/users";
 import { Modal } from "@/components/shared/Modal";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 import {
   USER_ROLES,
   USER_ROLE_LABELS,
@@ -64,6 +65,8 @@ export function UserManagementPanel({
 
   const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   function openEditModal(user: UserRow) {
     setEditingUser(user);
@@ -227,11 +230,22 @@ export function UserManagementPanel({
 
       <Modal
         open={showCreateForm}
-        onClose={() => setShowCreateForm(false)}
+        onClose={() => {
+          setShowCreateForm(false);
+          setFeedback(null);
+        }}
         title="Buat Akun Pengguna Baru"
         subtitle="Pilih role dan masukkan password sementara (minimal 8 karakter)."
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {feedback?.type === "error" && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            >
+              {feedback.message}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-zinc-700">
@@ -350,12 +364,12 @@ export function UserManagementPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200">
-              {users.map((user, idx) => {
+              {paginateItems(users, page, pageSize).map((user, idx) => {
                 const isSelf = user.id === currentUserId;
                 return (
                   <tr key={user.id} className="hover:bg-zinc-50">
                     <td className="px-4 py-3 text-center text-xs text-zinc-500">
-                      {idx + 1}
+                      {(page - 1) * pageSize + idx + 1}
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-zinc-900">
@@ -440,6 +454,13 @@ export function UserManagementPanel({
               })}
             </tbody>
           </table>
+          <Pagination
+            totalItems={users.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       )}
 

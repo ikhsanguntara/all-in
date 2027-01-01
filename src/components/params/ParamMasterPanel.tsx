@@ -19,6 +19,7 @@ import {
   updateParamGroupAction,
 } from "@/app/actions/params";
 import { Modal } from "@/components/shared/Modal";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 
 export interface ParamItemRow {
   id: string;
@@ -64,6 +65,8 @@ export function ParamMasterPanel({ groups }: { groups: ParamGroupRow[] }) {
   const [pLabel, setPLabel] = useState("");
   const [pSortOrder, setPSortOrder] = useState("0");
   const [pActive, setPActive] = useState(true);
+  const [paramPage, setParamPage] = useState(1);
+  const [paramPageSize, setParamPageSize] = useState(10);
 
   const activeGroup =
     groups.find((g) => g.id === selectedGroupId) ?? groups[0] ?? null;
@@ -280,10 +283,13 @@ export function ParamMasterPanel({ groups }: { groups: ParamGroupRow[] }) {
                 return (
                   <div
                     key={g.id}
-                    onClick={() => setSelectedGroupId(g.id)}
+                    onClick={() => {
+                      setSelectedGroupId(g.id);
+                      setParamPage(1);
+                    }}
                     className={`cursor-pointer rounded-lg border p-3 transition ${
                       isSelected
-                        ? "border-zinc-300 bg-white/10"
+                        ? "border-amber-400 bg-amber-50/70 ring-1 ring-amber-300"
                         : "border-zinc-200 bg-zinc-50 hover:border-zinc-300"
                     }`}
                   >
@@ -385,7 +391,7 @@ export function ParamMasterPanel({ groups }: { groups: ParamGroupRow[] }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200">
-                      {activeGroup.params.map((p) => (
+                      {paginateItems(activeGroup.params, paramPage, paramPageSize).map((p) => (
                         <tr key={p.id} className="hover:bg-zinc-100/50">
                           <td className="px-4 py-2.5 text-xs text-zinc-500">
                             {p.sortOrder}
@@ -433,6 +439,13 @@ export function ParamMasterPanel({ groups }: { groups: ParamGroupRow[] }) {
                       ))}
                     </tbody>
                   </table>
+                  <Pagination
+                    totalItems={activeGroup.params.length}
+                    page={paramPage}
+                    pageSize={paramPageSize}
+                    onPageChange={setParamPage}
+                    onPageSizeChange={setParamPageSize}
+                  />
                 </div>
               )}
             </div>

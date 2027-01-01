@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  BookOpen,
   Boxes,
   CalendarDays,
   ChevronLeft,
@@ -15,6 +16,7 @@ import {
   FileSpreadsheet,
   FolderKanban,
   Hammer,
+  History,
   Images,
   LayoutDashboard,
   LogOut,
@@ -30,7 +32,7 @@ import {
 import { logoutAction } from "@/app/actions/auth";
 import {
   ADMIN_ROLES,
-  MANAGER_ROLES,
+  PROJECT_MENU_ROLES,
   USER_ROLE_LABELS,
   WAREHOUSE_ROLES,
   type UserRole,
@@ -63,6 +65,7 @@ export function AppShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentView = searchParams.get("view");
+  const currentTab = searchParams.get("tab");
   const isSupervisor = user.role === "SUPERVISOR";
 
   const mainLinks = [
@@ -70,6 +73,12 @@ export function AppShell({
       href: "/dashboard",
       label: "Proyek",
       icon: FolderKanban,
+      visible: true,
+    },
+    {
+      href: "/guide",
+      label: "Panduan Kerja",
+      icon: BookOpen,
       visible: true,
     },
   ];
@@ -80,7 +89,7 @@ export function AppShell({
       label: "Overview",
       icon: LayoutDashboard,
       match: () => pathname === `/projects/${activeProjectId}`,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.OVERVIEW.includes(user.role),
     },
     {
       href: activeProjectId
@@ -91,7 +100,7 @@ export function AppShell({
       match: () =>
         pathname === `/projects/${activeProjectId}/tasks` &&
         (!currentView || currentView === "table"),
-      visible: true,
+      visible: PROJECT_MENU_ROLES.TRACKER.includes(user.role),
     },
     {
       href: activeProjectId
@@ -102,63 +111,85 @@ export function AppShell({
       match: () =>
         pathname === `/projects/${activeProjectId}/tasks` &&
         currentView === "gantt",
-      visible: true,
+      visible: PROJECT_MENU_ROLES.TASKS.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/tracker` : "#",
       label: "Tracker & Kurva S",
       icon: Activity,
       match: () => pathname === `/projects/${activeProjectId}/tracker`,
-      visible: user.role !== "SUPERVISOR",
+      visible: PROJECT_MENU_ROLES.TRACKER.includes(user.role),
     },
     {
-      href: activeProjectId ? `/projects/${activeProjectId}/preparing` : "#",
-      label: "Preparing Material",
+      href: activeProjectId
+        ? `/projects/${activeProjectId}/preparing?tab=spec`
+        : "#",
+      label: "Material List (PM)",
+      icon: FileSpreadsheet,
+      match: () =>
+        pathname === `/projects/${activeProjectId}/preparing` &&
+        (!currentTab || currentTab === "spec"),
+      visible: PROJECT_MENU_ROLES.PREPARING.includes(user.role),
+    },
+    {
+      href: activeProjectId
+        ? `/projects/${activeProjectId}/preparing?tab=request`
+        : "#",
+      label: "Propose Kebutuhan",
       icon: PackagePlus,
-      match: () => pathname === `/projects/${activeProjectId}/preparing`,
-      visible: true,
+      match: () =>
+        pathname === `/projects/${activeProjectId}/preparing` &&
+        currentTab === "request",
+      visible: PROJECT_MENU_ROLES.PREPARING.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/materials` : "#",
       label: "Jadwal Pengiriman",
       icon: Truck,
       match: () => pathname === `/projects/${activeProjectId}/materials`,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.MATERIALS.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/sbo` : "#",
       label: "Material by Owner",
       icon: PackageCheck,
       match: () => pathname === `/projects/${activeProjectId}/sbo`,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.SBO.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/workshop` : "#",
       label: "Produksi Workshop",
       icon: Hammer,
       match: () => pathname === `/projects/${activeProjectId}/workshop`,
-      visible: user.role !== "SUPERVISOR",
+      visible: PROJECT_MENU_ROLES.WORKSHOP.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/photos` : "#",
       label: "Dokumentasi",
       icon: Images,
       match: () => pathname === `/projects/${activeProjectId}/photos`,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.PHOTOS.includes(user.role),
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/activity` : "#",
+      label: "Log Aktivitas",
+      icon: History,
+      match: () => pathname === `/projects/${activeProjectId}/activity`,
+      visible: PROJECT_MENU_ROLES.ACTIVITY.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/import` : "#",
       label: "Import BOQ",
       icon: FileSpreadsheet,
       match: () => pathname === `/projects/${activeProjectId}/import`,
-      visible: MANAGER_ROLES.includes(user.role),
+      visible: PROJECT_MENU_ROLES.IMPORT.includes(user.role),
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/settings` : "#",
       label: "Settings Proyek",
       icon: Settings,
       match: () => pathname === `/projects/${activeProjectId}/settings`,
-      visible: MANAGER_ROLES.includes(user.role),
+      visible: PROJECT_MENU_ROLES.SETTINGS.includes(user.role),
     },
   ].filter((item) => item.visible);
 
@@ -188,6 +219,12 @@ export function AppShell({
       visible: ADMIN_ROLES.includes(user.role),
     },
     {
+      href: "/audit-logs",
+      label: "Log Aktivitas",
+      icon: History,
+      visible: ADMIN_ROLES.includes(user.role),
+    },
+    {
       href: "/settings",
       label: "Settings",
       icon: Settings,
@@ -201,12 +238,16 @@ export function AppShell({
     breadcrumbs.push({ label: "Buat Proyek Baru" });
   } else if (pathname.startsWith("/catalog")) {
     breadcrumbs[0] = { label: "Katalog Material" };
+  } else if (pathname.startsWith("/guide")) {
+    breadcrumbs[0] = { label: "Panduan Kerja" };
   } else if (pathname.startsWith("/inventory")) {
     breadcrumbs[0] = { label: "Inventaris Alat" };
   } else if (pathname.startsWith("/users")) {
     breadcrumbs[0] = { label: "User & Role" };
   } else if (pathname.startsWith("/params")) {
     breadcrumbs[0] = { label: "Master Parameter" };
+  } else if (pathname.startsWith("/audit-logs")) {
+    breadcrumbs[0] = { label: "Log Aktivitas" };
   } else if (pathname.startsWith("/settings")) {
     breadcrumbs[0] = { label: "Settings" };
   } else if (activeProjectId) {
@@ -223,7 +264,9 @@ export function AppShell({
     } else if (pathname.endsWith("/tracker")) {
       breadcrumbs.push({ label: "Tracker & Kurva S" });
     } else if (pathname.endsWith("/preparing")) {
-      breadcrumbs.push({ label: "Preparing Material" });
+      breadcrumbs.push({
+        label: currentTab === "request" ? "Propose Kebutuhan" : "Material List (PM)",
+      });
     } else if (pathname.endsWith("/materials")) {
       breadcrumbs.push({ label: "Jadwal Pengiriman" });
     } else if (pathname.endsWith("/sbo")) {
@@ -232,6 +275,8 @@ export function AppShell({
       breadcrumbs.push({ label: "Produksi Workshop" });
     } else if (pathname.endsWith("/photos")) {
       breadcrumbs.push({ label: "Dokumentasi" });
+    } else if (pathname.endsWith("/activity")) {
+      breadcrumbs.push({ label: "Log Aktivitas" });
     } else if (pathname.endsWith("/import")) {
       breadcrumbs.push({ label: "Import BOQ" });
     } else if (pathname.endsWith("/settings")) {
@@ -241,13 +286,12 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full bg-zinc-100 text-zinc-900">
-      {/* Desktop Sidebar (OWNER & WAREHOUSE) */}
-      {!isSupervisor && (
-        <aside
-          className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-100 transition-all duration-200 md:flex ${
-            isCollapsed ? "w-[72px]" : "w-64"
-          }`}
-        >
+      {/* Desktop Sidebar */}
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-100 transition-all duration-200 md:flex ${
+          isCollapsed ? "w-[72px]" : "w-64"
+        }`}
+      >
           <div className="flex h-16 items-center justify-between border-b border-zinc-800 px-4">
             <Link
               href="/dashboard"
@@ -415,7 +459,6 @@ export function AppShell({
             )}
           </div>
         </aside>
-      )}
 
       {/* Right Column: Sticky Topbar (Breadcrumb) + Full-Width Main */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
@@ -491,9 +534,8 @@ export function AppShell({
           </div>
         </header>
 
-        {/* Mobile Nav for OWNER/WAREHOUSE */}
-        {!isSupervisor && (
-          <nav className="flex gap-1 overflow-x-auto border-b border-zinc-200 bg-white px-4 py-2 md:hidden">
+        {/* Mobile Nav */}
+        <nav className="flex gap-1 overflow-x-auto border-b border-zinc-200 bg-white px-4 py-2 md:hidden">
             {[...mainLinks, ...companyLinks].map((item) => {
               const isActive =
                 pathname === item.href ||
@@ -512,8 +554,7 @@ export function AppShell({
                 </Link>
               );
             })}
-          </nav>
-        )}
+        </nav>
 
         {/* Full-Width Content Container */}
         <main
@@ -527,9 +568,9 @@ export function AppShell({
 
       {/* Mobile Bottom Nav for SUPERVISOR inside an active project */}
       {isSupervisor && activeProjectId && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-200 bg-white/95 backdrop-blur md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-zinc-200 bg-white/95 backdrop-blur md:hidden">
           <Link
-            href={`/projects/${activeProjectId}/tasks`}
+            href={`/projects/${activeProjectId}/tasks?view=gantt`}
             className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
               pathname.startsWith(`/projects/${activeProjectId}/tasks`)
                 ? "text-zinc-900"
@@ -537,7 +578,18 @@ export function AppShell({
             }`}
           >
             <ClipboardCheck className="h-4 w-4" />
-            Tugas
+            Gantt
+          </Link>
+          <Link
+            href={`/projects/${activeProjectId}/preparing?tab=request`}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
+              pathname.startsWith(`/projects/${activeProjectId}/preparing`)
+                ? "text-zinc-900"
+                : "text-zinc-500"
+            }`}
+          >
+            <PackagePlus className="h-4 w-4" />
+            Ajukan
           </Link>
           <Link
             href={`/projects/${activeProjectId}/materials`}

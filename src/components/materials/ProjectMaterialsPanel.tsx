@@ -18,8 +18,10 @@ import {
   Pencil,
   Plus,
   Printer,
+  RotateCcw,
   Trash2,
   Truck,
+  Wrench,
   XCircle,
 } from "lucide-react";
 import {
@@ -29,15 +31,18 @@ import {
   createFollowUpDeliveryAction,
   markDeliveryReadyAction,
   receiveDeliveryAction,
+  returnInventoryToolAction,
   shipDeliveryAction,
   updateDeliveryAction,
 } from "@/app/actions/deliveries";
 import { Modal } from "@/components/shared/Modal";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 import { PhotoUploader } from "@/components/shared/PhotoUploader";
 import {
   DELIVERY_ITEM_CONDITIONS,
   DELIVERY_ITEM_CONDITION_LABELS,
   DELIVERY_ITEM_SOURCE_LABELS,
+  DELIVERY_SCHEDULE_ROLES,
   DELIVERY_STATUS_LABELS,
   FIELD_ROLES,
   GATE_PASS_STATUSES,
@@ -123,6 +128,11 @@ export interface DeliveryItemInfo {
   receivedQty: number | null;
   condition: DeliveryItemCondition | null;
   note: string | null;
+  returnedQty: number;
+  damagedQty: number;
+  lostQty: number;
+  returnNote: string | null;
+  returnedAt: string | null;
 }
 
 export interface DeliveryRow {
@@ -202,13 +212,21 @@ export function ProjectMaterialsPanel({
   } | null>(null);
 
   const canManageWarehouse = WAREHOUSE_ROLES.includes(userRole);
-  const canScheduleDelivery = MANAGER_ROLES.includes(userRole);
+  const canScheduleDelivery = DELIVERY_SCHEDULE_ROLES.includes(userRole);
   const canIssueSuratJalan = WAREHOUSE_STAFF_ROLES.includes(userRole);
   const canReceive = FIELD_ROLES.includes(userRole);
 
-  const [activeTab, setActiveTab] = useState<"deliveries" | "stock" | "movements">(
-    "deliveries"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "deliveries" | "stock" | "tools" | "movements"
+  >("deliveries");
+  const [deliveryPage, setDeliveryPage] = useState(1);
+  const [deliveryPageSize, setDeliveryPageSize] = useState(10);
+  const [stockPage, setStockPage] = useState(1);
+  const [stockPageSize, setStockPageSize] = useState(10);
+  const [toolPage, setToolPage] = useState(1);
+  const [toolPageSize, setToolPageSize] = useState(10);
+  const [movementPage, setMovementPage] = useState(1);
+  const [movementPageSize, setMovementPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<DeliveryStatus | "ALL">("ALL");
   const [detailDeliveryId, setDetailDeliveryId] = useState<string | null>(null);
 
@@ -281,6 +299,18 @@ export function ProjectMaterialsPanel({
 
   // State untuk form mutasi stok proyek
   const [showStockModal, setShowStockModal] = useState(false);
+
+  // State untuk modal pengembalian alat kerja inventaris
+  const [returnToolTarget, setReturnToolTarget] = useState<{
+    deliveryId: string;
+    deliveryCode: string;
+    item: DeliveryItemInfo;
+    maxQty: number;
+  } | null>(null);
+  const [returnGoodQty, setReturnGoodQty] = useState("0");
+  const [returnDamagedQty, setReturnDamagedQty] = useState("0");
+  const [returnLostQty, setReturnLostQty] = useState("0");
+  const [returnNoteInput, setReturnNoteInput] = useState("");
   const [adjMaterialId, setAdjMaterialId] = useState(
     catalogMaterials[0]?.id ?? ""
   );
@@ -770,6 +800,31 @@ export function ProjectMaterialsPanel({
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab("tools")}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+            activeTab === "tools"
+              ? "bg-zinc-900 text-white border border-zinc-900"
+              : "border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+          }`}
+        >
+          <Wrench className="h-3.5 w-3.5" />
+          Alat Kerja (Inventaris) (
+          {deliveries.reduce(
+            (sum, d) =>
+              d.status === "SHIPPED" || d.status === "RECEIVED"
+                ? sum +
+                  d.items.filter(
+                    (i) =>
+                      i.sourceType === "INVENTORY" &&
+                      i.dispatchStatus !== "NOT_LOADED"
+                  ).length
+                : sum,
+            0
+          )}
+          )
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab("movements")}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
             activeTab === "movements"
@@ -839,6 +894,7 @@ export function ProjectMaterialsPanel({
         onClose={() => {
           setShowNewDelivery(false);
           setEditingDelivery(null);
+          setFeedback(null);
         }}
         title={
           editingDelivery
@@ -853,6 +909,14 @@ export function ProjectMaterialsPanel({
         size="2xl"
       >
         <form onSubmit={handleSaveDelivery} className="space-y-4">
+          {feedback?.type === "error" && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            >
+              {feedback.message}
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
@@ -1485,7 +1549,7 @@ export function ProjectMaterialsPanel({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-200">
-                    {filteredDeliveries.map((delivery, idx) => {
+                    {paginateItems(filteredDeliveries, deliveryPage, deliveryPageSize).map((delivery, idx) => {
                       const hasFollowUp =
                         canScheduleDelivery &&
                         (delivery.status === "SHIPPED" ||
@@ -1505,7 +1569,7 @@ export function ProjectMaterialsPanel({
                           className="hover:bg-zinc-50"
                         >
                           <td className="px-3 py-3 text-center text-zinc-500">
-                            {idx + 1}
+                            {(deliveryPage - 1) * deliveryPageSize + idx + 1}
                           </td>
                           <td className="whitespace-nowrap px-3 py-3 font-mono font-semibold text-zinc-900">
                             {delivery.deliveryCode}
@@ -1655,6 +1719,13 @@ export function ProjectMaterialsPanel({
                     })}
                   </tbody>
                 </table>
+                <Pagination
+                  totalItems={filteredDeliveries.length}
+                  page={deliveryPage}
+                  pageSize={deliveryPageSize}
+                  onPageChange={setDeliveryPage}
+                  onPageSizeChange={setDeliveryPageSize}
+                />
               </div>
             );
           })()}
@@ -1687,10 +1758,10 @@ export function ProjectMaterialsPanel({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
-                  {projectStocks.map((s, idx) => (
+                  {paginateItems(projectStocks, stockPage, stockPageSize).map((s, idx) => (
                     <tr key={s.id}>
                       <td className="px-4 py-2.5 text-center text-xs text-zinc-500">
-                        {idx + 1}
+                        {(stockPage - 1) * stockPageSize + idx + 1}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-xs text-zinc-900">
                         {s.sku}
@@ -1706,10 +1777,215 @@ export function ProjectMaterialsPanel({
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                totalItems={projectStocks.length}
+                page={stockPage}
+                pageSize={stockPageSize}
+                onPageChange={setStockPage}
+                onPageSizeChange={setStockPageSize}
+              />
             </div>
           )}
         </section>
       )}
+
+      {/* Sub-tab Alat Kerja (Inventaris) & Pengembalian */}
+      {activeTab === "tools" &&
+        (() => {
+          const toolRows = deliveries
+            .filter((d) => d.status === "SHIPPED" || d.status === "RECEIVED")
+            .flatMap((d) =>
+              d.items
+                .filter(
+                  (i) =>
+                    i.sourceType === "INVENTORY" &&
+                    i.dispatchStatus !== "NOT_LOADED"
+                )
+                .map((item) => {
+                  const baseQty = Math.round(
+                    item.receivedQty ?? item.loadedQty ?? item.qty
+                  );
+                  const remaining = Math.max(
+                    0,
+                    baseQty -
+                      (item.returnedQty + item.damagedQty + item.lostQty)
+                  );
+                  return {
+                    delivery: d,
+                    item,
+                    baseQty,
+                    remaining,
+                  };
+                })
+            );
+
+          const totalLoaned = toolRows.reduce((s, r) => s + r.baseQty, 0);
+          const totalReturned = toolRows.reduce(
+            (s, r) => s + r.item.returnedQty,
+            0
+          );
+          const totalRemaining = toolRows.reduce((s, r) => s + r.remaining, 0);
+          const totalIssue = toolRows.reduce(
+            (s, r) => s + r.item.damagedQty + r.item.lostQty,
+            0
+          );
+
+          return (
+            <section className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-zinc-200 bg-white p-3.5">
+                  <p className="text-[11px] font-medium text-zinc-500">
+                    Total Dikirim / Diterima
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-zinc-900">
+                    {totalLoaned}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+                  <p className="text-[11px] font-medium text-emerald-700">
+                    Kembali Baik (Masuk Gudang)
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-emerald-800">
+                    {totalReturned}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+                  <p className="text-[11px] font-medium text-amber-700">
+                    Masih di Lapangan
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-amber-800">
+                    {totalRemaining}
+                  </p>
+                </div>
+                <div
+                  className={`rounded-xl border p-3.5 ${
+                    totalIssue > 0
+                      ? "border-red-200 bg-red-50/60"
+                      : "border-zinc-200 bg-white"
+                  }`}
+                >
+                  <p
+                    className={`text-[11px] font-medium ${
+                      totalIssue > 0 ? "text-red-700" : "text-zinc-500"
+                    }`}
+                  >
+                    Rusak / Hilang (Kurang)
+                  </p>
+                  <p
+                    className={`mt-1 text-xl font-bold ${
+                      totalIssue > 0 ? "text-red-800" : "text-zinc-900"
+                    }`}
+                  >
+                    {totalIssue}
+                  </p>
+                </div>
+              </div>
+
+              {toolRows.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-8 text-center">
+                  <Wrench className="mx-auto mb-2 h-8 w-8 text-zinc-400" />
+                  <p className="text-sm font-medium text-zinc-800">
+                    Belum ada alat kerja inventaris yang dikirim ke proyek ini
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Saat Surat Jalan berisi alat kerja dikirim (SHIPPED), stok
+                    Master Inventaris otomatis terpotong dan muncul di sini.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-zinc-200 bg-zinc-100 text-zinc-600">
+                      <tr>
+                        <th className="px-4 py-2.5">Alat Kerja</th>
+                        <th className="px-4 py-2.5">Surat Jalan</th>
+                        <th className="px-4 py-2.5 text-center">Diterima</th>
+                        <th className="px-4 py-2.5 text-center">Kembali Baik</th>
+                        <th className="px-4 py-2.5 text-center">Rusak</th>
+                        <th className="px-4 py-2.5 text-center">Hilang</th>
+                        <th className="px-4 py-2.5 text-center">Sisa Proyek</th>
+                        <th className="px-4 py-2.5 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-200">
+                      {paginateItems(toolRows, toolPage, toolPageSize).map(({ delivery, item, baseQty, remaining }) => (
+                        <tr key={item.id} className="hover:bg-zinc-50/60">
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-zinc-900">
+                              {item.sku} — {item.materialName}
+                            </p>
+                            {item.returnNote && (
+                              <p className="mt-0.5 text-[11px] text-zinc-500">
+                                Catatan retur: {item.returnNote}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-zinc-600">
+                            <p className="font-medium text-zinc-800">
+                              {delivery.deliveryCode}
+                            </p>
+                            <p className="text-[11px] text-zinc-500">
+                              {DELIVERY_STATUS_LABELS[delivery.status]}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-center font-medium text-zinc-900">
+                            {baseQty} {item.unit}
+                          </td>
+                          <td className="px-4 py-3 text-center font-semibold text-emerald-700">
+                            {item.returnedQty}
+                          </td>
+                          <td className="px-4 py-3 text-center font-semibold text-amber-700">
+                            {item.damagedQty}
+                          </td>
+                          <td className="px-4 py-3 text-center font-semibold text-red-600">
+                            {item.lostQty}
+                          </td>
+                          <td className="px-4 py-3 text-center font-semibold text-zinc-900">
+                            {remaining}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {delivery.status === "RECEIVED" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReturnToolTarget({
+                                    deliveryId: delivery.id,
+                                    deliveryCode: delivery.deliveryCode,
+                                    item,
+                                    maxQty: baseQty,
+                                  });
+                                  setReturnGoodQty(String(item.returnedQty));
+                                  setReturnDamagedQty(String(item.damagedQty));
+                                  setReturnLostQty(String(item.lostQty));
+                                  setReturnNoteInput(item.returnNote ?? "");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-800 hover:bg-zinc-100"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                Catat Retur
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-zinc-400">
+                                Menunggu diterima
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <Pagination
+                    totalItems={toolRows.length}
+                    page={toolPage}
+                    pageSize={toolPageSize}
+                    onPageChange={setToolPage}
+                    onPageSizeChange={setToolPageSize}
+                  />
+                </div>
+              )}
+            </section>
+          );
+        })()}
 
       {/* Sub-tab Riwayat Mutasi Stok */}
       {activeTab === "movements" && (
@@ -1736,10 +2012,10 @@ export function ProjectMaterialsPanel({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
-                  {movements.map((mv, idx) => (
+                  {paginateItems(movements, movementPage, movementPageSize).map((mv, idx) => (
                     <tr key={mv.id}>
                       <td className="px-4 py-2 text-center text-zinc-500">
-                        {idx + 1}
+                        {(movementPage - 1) * movementPageSize + idx + 1}
                       </td>
                       <td className="px-4 py-2 text-zinc-500">
                         {formatDateTimeId(mv.createdAt)}
@@ -1764,6 +2040,13 @@ export function ProjectMaterialsPanel({
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                totalItems={movements.length}
+                page={movementPage}
+                pageSize={movementPageSize}
+                onPageChange={setMovementPage}
+                onPageSizeChange={setMovementPageSize}
+              />
             </div>
           )}
         </section>
@@ -1785,7 +2068,10 @@ export function ProjectMaterialsPanel({
         return (
           <Modal
             open={Boolean(detailDelivery)}
-            onClose={() => setDetailDeliveryId(null)}
+            onClose={() => {
+              setDetailDeliveryId(null);
+              setFeedback(null);
+            }}
             title={`Detail ${detailDelivery?.deliveryCode ?? ""}`}
             subtitle={
               detailDelivery
@@ -1796,6 +2082,14 @@ export function ProjectMaterialsPanel({
           >
             {detailDelivery && (
               <div className="space-y-4">
+                {feedback?.type === "error" && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                  >
+                    {feedback.message}
+                  </div>
+                )}
                 <div className="grid gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs sm:grid-cols-3">
                   <div>
                     <span className="text-zinc-500">Driver:</span>{" "}
@@ -2067,11 +2361,22 @@ export function ProjectMaterialsPanel({
       {/* Modal Mutasi Stok Proyek */}
       <Modal
         open={showStockModal}
-        onClose={() => setShowStockModal(false)}
+        onClose={() => {
+          setShowStockModal(false);
+          setFeedback(null);
+        }}
         title="Mutasi Stok Lokasi Proyek"
         size="md"
       >
         <form onSubmit={handleAdjustProjectStock} className="space-y-4">
+          {feedback?.type === "error" && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            >
+              {feedback.message}
+            </div>
+          )}
           <div className="space-y-3">
             <select
               value={adjMaterialId}
@@ -2140,12 +2445,23 @@ export function ProjectMaterialsPanel({
       {/* Modal Terbitkan Surat Jalan (Orang Gudang) */}
       <Modal
         open={Boolean(issueModalDelivery && canIssueSuratJalan)}
-        onClose={() => setIssueModalDelivery(null)}
+        onClose={() => {
+          setIssueModalDelivery(null);
+          setFeedback(null);
+        }}
         title={`Buat Surat Jalan — ${issueModalDelivery?.deliveryCode ?? ""}`}
         subtitle="Lengkapi data driver & kendaraan untuk menerbitkan Surat Jalan resmi dari jadwal PM."
       >
         {issueModalDelivery && (
           <form onSubmit={handleIssueSuratJalan} className="space-y-4">
+            {feedback?.type === "error" && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+              >
+                {feedback.message}
+              </div>
+            )}
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-zinc-700">
                 Nama Driver
@@ -2228,13 +2544,24 @@ export function ProjectMaterialsPanel({
       {/* Modal Checklist Muat Hari-H */}
       <Modal
         open={Boolean(shipModalDelivery && canIssueSuratJalan)}
-        onClose={() => setShipModalDelivery(null)}
+        onClose={() => {
+          setShipModalDelivery(null);
+          setFeedback(null);
+        }}
         title={`Checklist Muat Hari-H — ${shipModalDelivery?.deliveryCode ?? ""}`}
         subtitle="Centang barang yang benar-benar dibawa. Barang yang tidak dicentang tetap berstatus belum terkirim."
         size="2xl"
       >
         {shipModalDelivery && (
           <form onSubmit={handleConfirmShip} className="space-y-4">
+            {feedback?.type === "error" && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+              >
+                {feedback.message}
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
                 <label className="block text-xs font-medium text-zinc-700">
@@ -2426,6 +2753,149 @@ export function ProjectMaterialsPanel({
               >
                 {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Konfirmasi Kirim (SHIPPED)
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+      {/* Modal Catat Pengembalian Alat Kerja Inventaris */}
+      <Modal
+        open={Boolean(returnToolTarget)}
+        onClose={() => {
+          setReturnToolTarget(null);
+          setFeedback(null);
+        }}
+        title="Catat Pengembalian Alat Kerja"
+        subtitle={
+          returnToolTarget
+            ? `${returnToolTarget.item.sku} — ${returnToolTarget.item.materialName} (${returnToolTarget.deliveryCode})`
+            : undefined
+        }
+        size="lg"
+      >
+        {returnToolTarget && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setFeedback(null);
+              const target = returnToolTarget;
+              startTransition(async () => {
+                const res = await returnInventoryToolAction({
+                  projectId,
+                  deliveryItemId: target.item.id,
+                  returnedQty: Number(returnGoodQty || 0),
+                  damagedQty: Number(returnDamagedQty || 0),
+                  lostQty: Number(returnLostQty || 0),
+                  returnNote: returnNoteInput,
+                });
+                if (!res.success) {
+                  setFeedback({
+                    type: "error",
+                    message: res.error ?? "Gagal mencatat pengembalian alat.",
+                  });
+                  return;
+                }
+                setReturnToolTarget(null);
+                setFeedback({
+                  type: "success",
+                  message:
+                    "Pengembalian alat kerja berhasil dicatat dan stok inventaris diperbarui.",
+                });
+                router.refresh();
+              });
+            }}
+            className="space-y-4"
+          >
+            {feedback?.type === "error" && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+              >
+                {feedback.message}
+              </div>
+            )}
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
+              Total diterima di proyek:{" "}
+              <span className="font-semibold text-zinc-900">
+                {returnToolTarget.maxQty} {returnToolTarget.item.unit}
+              </span>
+              . Qty kembali baik akan otomatis menambah stok tersedia di Master
+              Inventaris.
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-emerald-700">
+                  Kembali Baik
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={returnToolTarget.maxQty}
+                  required
+                  value={returnGoodQty}
+                  onChange={(e) => setReturnGoodQty(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-amber-700">
+                  Rusak
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={returnToolTarget.maxQty}
+                  required
+                  value={returnDamagedQty}
+                  onChange={(e) => setReturnDamagedQty(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-red-700">
+                  Hilang / Kurang
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={returnToolTarget.maxQty}
+                  required
+                  value={returnLostQty}
+                  onChange={(e) => setReturnLostQty(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-zinc-700">
+                Catatan Pengembalian (Opsional)
+              </label>
+              <textarea
+                rows={3}
+                value={returnNoteInput}
+                onChange={(e) => setReturnNoteInput(e.target.value)}
+                placeholder="Mis. 1 unit kabel putus / 1 unit tertinggal di gudang mall..."
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setReturnToolTarget(null)}
+                className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+              >
+                {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Simpan Pengembalian
               </button>
             </div>
           </form>

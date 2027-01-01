@@ -11,11 +11,15 @@ export const dynamic = "force-dynamic";
 
 export default async function ProjectPreparingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ projectId: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const session = await requirePageAuth();
   const { projectId } = await params;
+  const { tab } = await searchParams;
+  const initialTab = tab === "request" ? "request" : "spec";
 
   try {
     await requireProjectAccess(session, projectId);
@@ -147,6 +151,7 @@ export default async function ProjectPreparingPage({
           projectId={project.id}
           userId={session.user.id}
           userRole={session.user.role}
+          initialTab={initialTab}
           specs={specs.map((s) => ({
             id: s.id,
             category: s.category,

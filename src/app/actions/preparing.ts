@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type ActionResult, handleActionError } from "@/lib/action-utils";
+import { recordAuditLog } from "@/lib/audit";
 import { requireAuth, requireProjectAccess, requireRole } from "@/lib/auth";
 import { FIELD_ROLES, MANAGER_ROLES } from "@/lib/constants";
 import { getDb } from "@/lib/db";
@@ -40,26 +41,43 @@ export async function createMaterialSpecAction(
       _max: { sortOrder: true },
     });
 
-    const created = await db.projectMaterialSpec.create({
-      data: {
+    const created = await db.$transaction(async (tx) => {
+      const spec = await tx.projectMaterialSpec.create({
+        data: {
+          projectId: data.projectId,
+          category: data.category,
+          itemName: data.itemName,
+          brand: data.brand ?? null,
+          code: data.code ?? null,
+          specification: data.specification,
+          locationArea: data.locationArea ?? null,
+          supplier: data.supplier ?? null,
+          pic: data.pic ?? null,
+          qty: data.qty ?? null,
+          unit: data.unit ?? null,
+          price: data.price ?? null,
+          sampleStatus: data.sampleStatus ?? null,
+          orderStatus: data.orderStatus,
+          note: data.note ?? null,
+          sortOrder: (maxSort._max.sortOrder ?? 0) + 1,
+        },
+        select: { id: true, itemName: true, category: true, orderStatus: true },
+      });
+
+      await recordAuditLog(tx, {
         projectId: data.projectId,
-        category: data.category,
-        itemName: data.itemName,
-        brand: data.brand ?? null,
-        code: data.code ?? null,
-        specification: data.specification,
-        locationArea: data.locationArea ?? null,
-        supplier: data.supplier ?? null,
-        pic: data.pic ?? null,
-        qty: data.qty ?? null,
-        unit: data.unit ?? null,
-        price: data.price ?? null,
-        sampleStatus: data.sampleStatus ?? null,
-        orderStatus: data.orderStatus,
-        note: data.note ?? null,
-        sortOrder: (maxSort._max.sortOrder ?? 0) + 1,
-      },
-      select: { id: true },
+        entityType: "MATERIAL_SPEC",
+        entityId: spec.id,
+        action: "CREATE",
+        newValue: {
+          itemName: spec.itemName,
+          category: spec.category,
+          orderStatus: spec.orderStatus,
+        },
+        userId: session.user.id,
+      });
+
+      return spec;
     });
 
     revalidatePath(`/projects/${data.projectId}/preparing`);
@@ -89,15 +107,27 @@ export async function updateMaterialSpecStatusAction(input: {
 
     const existing = await db.projectMaterialSpec.findFirst({
       where: { id: specId, projectId },
-      select: { id: true },
+      select: { id: true, itemName: true, orderStatus: true },
     });
     if (!existing) {
       return { success: false, error: "Item material list tidak ditemukan." };
     }
 
-    await db.projectMaterialSpec.update({
-      where: { id: specId },
-      data: { orderStatus },
+    await db.$transaction(async (tx) => {
+      await tx.projectMaterialSpec.update({
+        where: { id: specId },
+        data: { orderStatus },
+      });
+
+      await recordAuditLog(tx, {
+        projectId,
+        entityType: "MATERIAL_SPEC",
+        entityId: specId,
+        action: "STATUS_CHANGE",
+        oldValue: { orderStatus: existing.orderStatus },
+        newValue: { itemName: existing.itemName, orderStatus },
+        userId: session.user.id,
+      });
     });
 
     revalidatePath(`/projects/${projectId}/preparing`);
@@ -128,8 +158,27 @@ export async function deleteMaterialSpecAction(input: {
     await requireProjectAccess(session, projectId);
     const db = getDb();
 
-    await db.projectMaterialSpec.deleteMany({
+    const existing = await db.projectMaterialSpec.findFirst({
       where: { id: specId, projectId },
+      select: { id: true, itemName: true },
+    });
+    if (!existing) {
+      return { success: false, error: "Item material list tidak ditemukan." };
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.projectMaterialSpec.deleteMany({
+        where: { id: specId, projectId },
+      });
+
+      await recordAuditLog(tx, {
+        projectId,
+        entityType: "MATERIAL_SPEC",
+        entityId: specId,
+        action: "DELETE",
+        oldValue: { itemName: existing.itemName },
+        userId: session.user.id,
+      });
     });
 
     revalidatePath(`/projects/${projectId}/preparing`);
@@ -184,25 +233,36 @@ export async function copyMaterialSpecsAction(input: {
     });
     const baseOrder = maxSort._max.sortOrder ?? 0;
 
-    await db.projectMaterialSpec.createMany({
-      data: sourceSpecs.map((s, idx) => ({
+    await db.$transaction(async (tx) => {
+      await tx.projectMaterialSpec.createMany({
+        data: sourceSpecs.map((s, idx) => ({
+          projectId,
+          category: s.category,
+          itemName: s.itemName,
+          brand: s.brand,
+          code: s.code,
+          specification: s.specification,
+          locationArea: s.locationArea,
+          supplier: s.supplier,
+          pic: s.pic,
+          qty: s.qty,
+          unit: s.unit,
+          price: s.price,
+          sampleStatus: s.sampleStatus,
+          orderStatus: "NEED_ORDER",
+          note: s.note,
+          sortOrder: baseOrder + idx + 1,
+        })),
+      });
+
+      await recordAuditLog(tx, {
         projectId,
-        category: s.category,
-        itemName: s.itemName,
-        brand: s.brand,
-        code: s.code,
-        specification: s.specification,
-        locationArea: s.locationArea,
-        supplier: s.supplier,
-        pic: s.pic,
-        qty: s.qty,
-        unit: s.unit,
-        price: s.price,
-        sampleStatus: s.sampleStatus,
-        orderStatus: "NEED_ORDER",
-        note: s.note,
-        sortOrder: baseOrder + idx + 1,
-      })),
+        entityType: "MATERIAL_SPEC",
+        entityId: projectId,
+        action: "COPY",
+        newValue: { sourceProjectId, copiedCount: sourceSpecs.length },
+        userId: session.user.id,
+      });
     });
 
     revalidatePath(`/projects/${projectId}/preparing`);
@@ -252,23 +312,45 @@ export async function createMaterialRequestAction(
       resolvedUnit = inv.unit;
     }
 
-    const created = await db.projectMaterialRequest.create({
-      data: {
+    const initialStatus = data.requestType === "TOOL" ? "APPROVED" : "PROPOSED";
+
+    const created = await db.$transaction(async (tx) => {
+      const req = await tx.projectMaterialRequest.create({
+        data: {
+          projectId: data.projectId,
+          category: data.category,
+          requestType: data.requestType,
+          inventoryItemId: resolvedInventoryId,
+          itemName: resolvedName,
+          qty: data.qty,
+          unit: resolvedUnit,
+          note: data.note ?? null,
+          status: initialStatus,
+          requestedById: session.user.id,
+        },
+        select: { id: true, itemName: true, qty: true, unit: true, status: true },
+      });
+
+      await recordAuditLog(tx, {
         projectId: data.projectId,
-        category: data.category,
-        requestType: data.requestType,
-        inventoryItemId: resolvedInventoryId,
-        itemName: resolvedName,
-        qty: data.qty,
-        unit: resolvedUnit,
-        note: data.note ?? null,
-        status: "PROPOSED",
-        requestedById: session.user.id,
-      },
-      select: { id: true },
+        entityType: "MATERIAL_REQUEST",
+        entityId: req.id,
+        action: "CREATE",
+        newValue: {
+          itemName: req.itemName,
+          qty: req.qty,
+          unit: req.unit,
+          requestType: data.requestType,
+          status: req.status,
+        },
+        userId: session.user.id,
+      });
+
+      return req;
     });
 
     revalidatePath(`/projects/${data.projectId}/preparing`);
+    revalidatePath(`/projects/${data.projectId}/materials`);
     return { success: true, data: { id: created.id } };
   } catch (error) {
     return handleActionError(error, "preparing", "createMaterialRequestAction");
@@ -295,15 +377,27 @@ export async function updateMaterialRequestStatusAction(input: {
 
     const existing = await db.projectMaterialRequest.findFirst({
       where: { id: requestId, projectId },
-      select: { id: true },
+      select: { id: true, itemName: true, status: true },
     });
     if (!existing) {
       return { success: false, error: "Pengajuan kebutuhan tidak ditemukan." };
     }
 
-    await db.projectMaterialRequest.update({
-      where: { id: requestId },
-      data: { status },
+    await db.$transaction(async (tx) => {
+      await tx.projectMaterialRequest.update({
+        where: { id: requestId },
+        data: { status },
+      });
+
+      await recordAuditLog(tx, {
+        projectId,
+        entityType: "MATERIAL_REQUEST",
+        entityId: requestId,
+        action: "STATUS_CHANGE",
+        oldValue: { status: existing.status },
+        newValue: { itemName: existing.itemName, status },
+        userId: session.user.id,
+      });
     });
 
     revalidatePath(`/projects/${projectId}/preparing`);
@@ -336,7 +430,7 @@ export async function deleteMaterialRequestAction(input: {
 
     const existing = await db.projectMaterialRequest.findFirst({
       where: { id: requestId, projectId },
-      select: { id: true, requestedById: true },
+      select: { id: true, itemName: true, requestedById: true },
     });
     if (!existing) {
       return { success: false, error: "Pengajuan tidak ditemukan." };
@@ -352,7 +446,18 @@ export async function deleteMaterialRequestAction(input: {
       };
     }
 
-    await db.projectMaterialRequest.delete({ where: { id: requestId } });
+    await db.$transaction(async (tx) => {
+      await tx.projectMaterialRequest.delete({ where: { id: requestId } });
+
+      await recordAuditLog(tx, {
+        projectId,
+        entityType: "MATERIAL_REQUEST",
+        entityId: requestId,
+        action: "DELETE",
+        oldValue: { itemName: existing.itemName },
+        userId: session.user.id,
+      });
+    });
     revalidatePath(`/projects/${projectId}/preparing`);
     return { success: true };
   } catch (error) {

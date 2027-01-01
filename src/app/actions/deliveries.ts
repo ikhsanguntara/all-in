@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { type ActionResult, handleActionError } from "@/lib/action-utils";
 import { requireAuth, requireProjectAccess, requireRole } from "@/lib/auth";
 import {
+  DELIVERY_SCHEDULE_ROLES,
   FIELD_ROLES,
   MANAGER_ROLES,
   USER_ROLES,
@@ -22,6 +23,7 @@ import {
   deliveryActionIdSchema,
   issueSuratJalanSchema,
   receiveDeliverySchema,
+  returnInventoryToolSchema,
   shipDeliverySchema,
   updateDeliverySchema,
 } from "@/lib/validators/deliveries";
@@ -332,7 +334,7 @@ export async function createDeliveryAction(
 ): Promise<ActionResult<{ id: string; deliveryCode: string }>> {
   try {
     const session = await requireAuth();
-    requireRole(session, MANAGER_ROLES);
+    requireRole(session, DELIVERY_SCHEDULE_ROLES);
 
     const parsed = createDeliverySchema.safeParse(input);
     if (!parsed.success) {
@@ -432,7 +434,7 @@ export async function updateDeliveryAction(
 ): Promise<ActionResult<{ id: string; deliveryCode: string }>> {
   try {
     const session = await requireAuth();
-    requireRole(session, WAREHOUSE_ROLES);
+    requireRole(session, DELIVERY_SCHEDULE_ROLES);
 
     const parsed = updateDeliverySchema.safeParse(input);
     if (!parsed.success) {
@@ -751,6 +753,24 @@ export async function shipDeliveryAction(
               },
             });
           }
+
+          if (item.sourceType === "INVENTORY" && item.inventoryItemId) {
+            const toolQty = Math.round(actualLoadedQty);
+            if (toolQty > 0) {
+              const affectedInv = await tx.$executeRaw`
+                UPDATE inventory_items
+                SET qty = qty - ${toolQty},
+                    updated_at = NOW()
+                WHERE id = ${item.inventoryItemId}
+                  AND qty >= ${toolQty}
+              `;
+              if (affectedInv === 0) {
+                throw new Error(
+                  `ALAT_KURANG:${item.itemCode ?? "-"} (${item.itemName})`
+                );
+              }
+            }
+          }
         } else {
           await tx.deliveryItem.update({
             where: { id: item.id },
@@ -787,6 +807,7 @@ export async function shipDeliveryAction(
     revalidatePath(`/projects/${projectId}/materials`);
     revalidatePath(`/projects/${projectId}/workshop`);
     revalidatePath("/catalog");
+    revalidatePath("/inventory");
     return { success: true };
   } catch (error) {
     if (error instanceof Error) {
@@ -816,6 +837,13 @@ export async function shipDeliveryAction(
           error: `Stok gudang pusat tidak mencukupi untuk material ${label}.`,
         };
       }
+      if (error.message.startsWith("ALAT_KURANG:")) {
+        const label = error.message.replace("ALAT_KURANG:", "");
+        return {
+          success: false,
+          error: `Stok alat kerja ${label} di Master Inventaris tidak mencukupi.`,
+        };
+      }
     }
     return handleActionError(error, "deliveries", "shipDeliveryAction");
   }
@@ -826,7 +854,7 @@ export async function createFollowUpDeliveryAction(
 ): Promise<ActionResult<{ id: string; deliveryCode: string }>> {
   try {
     const session = await requireAuth();
-    requireRole(session, WAREHOUSE_ROLES);
+    requireRole(session, DELIVERY_SCHEDULE_ROLES);
 
     const parsed = createFollowUpDeliverySchema.safeParse(input);
     if (!parsed.success) {
@@ -1015,6 +1043,16 @@ export async function cancelDeliveryAction(input: {
               },
             });
           }
+
+          if (item.sourceType === "INVENTORY" && item.inventoryItemId) {
+            const returnToolQty = Math.round(returnQty);
+            if (returnToolQty > 0) {
+              await tx.inventoryItem.update({
+                where: { id: item.inventoryItemId },
+                data: { qty: { increment: returnToolQty } },
+              });
+            }
+          }
         }
       }
 
@@ -1033,6 +1071,7 @@ export async function cancelDeliveryAction(input: {
 
     revalidatePath(`/projects/${projectId}/materials`);
     revalidatePath("/catalog");
+    revalidatePath("/inventory");
     return { success: true };
   } catch (error) {
     if (error instanceof Error) {
@@ -1212,5 +1251,177 @@ export async function receiveDeliveryAction(
       }
     }
     return handleActionError(error, "deliveries", "receiveDeliveryAction");
+  }
+}
+
+/**
+ * Mencatat pengembalian alat kerja inventaris dari proyek ke Gudang Pusat
+ * serta melacak selisih rusak / hilang. Idempoten & aman terhadap perubahan ulang.
+ */
+export async function returnInventoryToolAction(input: {
+  projectId: string;
+  deliveryItemId: string;
+  returnedQty: number;
+  damagedQty: number;
+  lostQty: number;
+  returnNote?: string | null;
+}): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    requireRole(session, FIELD_ROLES);
+
+    const parsed = returnInventoryToolSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ??
+          "Data pengembalian alat tidak valid.",
+      };
+    }
+
+    const {
+      projectId,
+      deliveryItemId,
+      returnedQty,
+      damagedQty,
+      lostQty,
+      returnNote,
+    } = parsed.data;
+    await requireProjectAccess(session, projectId);
+    const db = getDb();
+
+    await db.$transaction(async (tx) => {
+      const item = await tx.deliveryItem.findFirst({
+        where: {
+          id: deliveryItemId,
+          sourceType: "INVENTORY",
+          delivery: { projectId },
+        },
+        select: {
+          id: true,
+          inventoryItemId: true,
+          itemCode: true,
+          itemName: true,
+          qty: true,
+          loadedQty: true,
+          receivedQty: true,
+          returnedQty: true,
+          damagedQty: true,
+          lostQty: true,
+          returnNote: true,
+          delivery: {
+            select: { id: true, deliveryCode: true, status: true },
+          },
+        },
+      });
+
+      if (!item) {
+        throw new Error("ITEM_TIDAK_DITEMUKAN");
+      }
+      if (item.delivery.status !== "RECEIVED") {
+        throw new Error("BELUM_DITERIMA");
+      }
+
+      const maxQty = Math.round(
+        Number(item.receivedQty ?? item.loadedQty ?? item.qty)
+      );
+      if (returnedQty + damagedQty + lostQty > maxQty) {
+        throw new Error(`MELEBIHI_QTY:${maxQty}`);
+      }
+
+      const deltaReturned = returnedQty - item.returnedQty;
+      if (item.inventoryItemId && deltaReturned !== 0) {
+        if (deltaReturned > 0) {
+          await tx.inventoryItem.update({
+            where: { id: item.inventoryItemId },
+            data: { qty: { increment: deltaReturned } },
+          });
+        } else {
+          const deduct = -deltaReturned;
+          const affected = await tx.$executeRaw`
+            UPDATE inventory_items
+            SET qty = qty - ${deduct},
+                updated_at = NOW()
+            WHERE id = ${item.inventoryItemId}
+              AND qty >= ${deduct}
+          `;
+          if (affected === 0) {
+            throw new Error("STOK_INVENTARIS_KURANG");
+          }
+        }
+      }
+
+      await tx.deliveryItem.update({
+        where: { id: item.id },
+        data: {
+          returnedQty,
+          damagedQty,
+          lostQty,
+          returnNote,
+          returnedAt: new Date(),
+          returnedById: session.user.id,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          projectId,
+          entityType: "INVENTORY_ITEM",
+          entityId: item.inventoryItemId ?? item.id,
+          action: "RETURN",
+          oldValue: {
+            returnedQty: item.returnedQty,
+            damagedQty: item.damagedQty,
+            lostQty: item.lostQty,
+          },
+          newValue: {
+            deliveryCode: item.delivery.deliveryCode,
+            itemCode: item.itemCode,
+            itemName: item.itemName,
+            receivedQty: maxQty,
+            returnedQty,
+            damagedQty,
+            lostQty,
+            remainingAtSite: maxQty - (returnedQty + damagedQty + lostQty),
+            returnNote,
+          },
+          userId: session.user.id,
+        },
+      });
+    });
+
+    revalidatePath(`/projects/${projectId}/materials`);
+    revalidatePath(`/projects/${projectId}/preparing`);
+    revalidatePath("/inventory");
+    return { success: true };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "ITEM_TIDAK_DITEMUKAN") {
+        return { success: false, error: "Item alat inventaris tidak ditemukan." };
+      }
+      if (error.message === "BELUM_DITERIMA") {
+        return {
+          success: false,
+          error:
+            "Pengembalian hanya dapat dicatat untuk surat jalan yang sudah diterima di lapangan.",
+        };
+      }
+      if (error.message.startsWith("MELEBIHI_QTY:")) {
+        const max = error.message.replace("MELEBIHI_QTY:", "");
+        return {
+          success: false,
+          error: `Total kembali + rusak + hilang tidak boleh melebihi jumlah diterima di proyek (${max}).`,
+        };
+      }
+      if (error.message === "STOK_INVENTARIS_KURANG") {
+        return {
+          success: false,
+          error:
+            "Stok di Master Inventaris tidak mencukupi untuk mengurangi jumlah pengembalian.",
+        };
+      }
+    }
+    return handleActionError(error, "deliveries", "returnInventoryToolAction");
   }
 }

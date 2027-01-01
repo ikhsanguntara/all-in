@@ -6,13 +6,14 @@ import {
   Activity,
   ClipboardList,
   Hammer,
+  History,
   Images,
   LayoutDashboard,
   PackageCheck,
   PackagePlus,
   Settings,
 } from "lucide-react";
-import { MANAGER_ROLES, type UserRole } from "@/lib/constants";
+import { PROJECT_MENU_ROLES, type UserRole } from "@/lib/constants";
 
 interface ProjectTabsProps {
   projectId: string;
@@ -27,55 +28,70 @@ export function ProjectTabs({ projectId, userRole }: ProjectTabsProps) {
       href: `/projects/${projectId}`,
       label: "Overview",
       icon: LayoutDashboard,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.OVERVIEW.includes(userRole),
     },
     {
-      href: `/projects/${projectId}/tasks`,
-      label: "Tugas & Jadwal",
+      href:
+        userRole === "SUPERVISOR"
+          ? `/projects/${projectId}/tasks?view=gantt`
+          : `/projects/${projectId}/tasks`,
+      label: userRole === "SUPERVISOR" ? "Gantt Chart" : "Tugas & Jadwal",
       icon: ClipboardList,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.TASKS.includes(userRole),
     },
     {
       href: `/projects/${projectId}/tracker`,
       label: "Tracker",
       icon: Activity,
-      visible: userRole !== "SUPERVISOR",
+      visible: PROJECT_MENU_ROLES.TRACKER.includes(userRole),
     },
     {
-      href: `/projects/${projectId}/preparing`,
-      label: "Preparing",
+      href: `/projects/${projectId}/preparing?tab=spec`,
+      label: "Material List",
+      icon: ClipboardList,
+      visible: PROJECT_MENU_ROLES.PREPARING.includes(userRole),
+    },
+    {
+      href: `/projects/${projectId}/preparing?tab=request`,
+      label: "Propose Kebutuhan",
       icon: PackagePlus,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.PREPARING.includes(userRole),
     },
     {
       href: `/projects/${projectId}/materials`,
       label: "Jadwal Pengiriman",
       icon: PackageCheck,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.MATERIALS.includes(userRole),
     },
     {
       href: `/projects/${projectId}/sbo`,
       label: "Material by Owner",
       icon: PackagePlus,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.SBO.includes(userRole),
     },
     {
       href: `/projects/${projectId}/workshop`,
       label: "Workshop",
       icon: Hammer,
-      visible: userRole !== "SUPERVISOR",
+      visible: PROJECT_MENU_ROLES.WORKSHOP.includes(userRole),
     },
     {
       href: `/projects/${projectId}/photos`,
       label: "Dokumentasi",
       icon: Images,
-      visible: true,
+      visible: PROJECT_MENU_ROLES.PHOTOS.includes(userRole),
+    },
+    {
+      href: `/projects/${projectId}/activity`,
+      label: "Log Aktivitas",
+      icon: History,
+      visible: PROJECT_MENU_ROLES.ACTIVITY.includes(userRole),
     },
     {
       href: `/projects/${projectId}/settings`,
       label: "Settings",
       icon: Settings,
-      visible: MANAGER_ROLES.includes(userRole),
+      visible: PROJECT_MENU_ROLES.SETTINGS.includes(userRole),
     },
   ].filter((t) => t.visible);
 

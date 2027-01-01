@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type ActionResult, handleActionError } from "@/lib/action-utils";
+import { recordAuditLog } from "@/lib/audit";
 import { requireAuth, requireRole } from "@/lib/auth";
 import { WAREHOUSE_ROLES } from "@/lib/constants";
 import { getDb } from "@/lib/db";
@@ -178,9 +179,24 @@ export async function toggleInventoryItemStatusAction(input: {
     }
 
     const db = getDb();
-    await db.inventoryItem.update({
-      where: { id: parsed.data.id },
-      data: { isActive: parsed.data.isActive },
+    await db.$transaction(async (tx) => {
+      const updated = await tx.inventoryItem.update({
+        where: { id: parsed.data.id },
+        data: { isActive: parsed.data.isActive },
+        select: { id: true, code: true, name: true, isActive: true },
+      });
+
+      await recordAuditLog(tx, {
+        entityType: "INVENTORY_ITEM",
+        entityId: updated.id,
+        action: "STATUS_CHANGE",
+        newValue: {
+          code: updated.code,
+          name: updated.name,
+          isActive: updated.isActive,
+        },
+        userId: session.user.id,
+      });
     });
 
     revalidatePath("/inventory");

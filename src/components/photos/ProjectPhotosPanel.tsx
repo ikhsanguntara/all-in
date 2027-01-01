@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Images } from "lucide-react";
 import { toggleAttachmentClientVisibleAction } from "@/app/actions/tasks";
+import { paginateItems, Pagination } from "@/components/shared/Pagination";
 import {
   ATTACHMENT_STAGES,
   ATTACHMENT_STAGE_LABELS,
@@ -40,6 +41,8 @@ export function ProjectPhotosPanel({
   const [stageFilter, setStageFilter] = useState<"ALL" | AttachmentStage>(
     "ALL"
   );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   const filtered = useMemo(() => {
     if (stageFilter === "ALL") return photos;
@@ -62,7 +65,10 @@ export function ProjectPhotosPanel({
       <div className="flex flex-wrap gap-1.5">
         <button
           type="button"
-          onClick={() => setStageFilter("ALL")}
+          onClick={() => {
+            setStageFilter("ALL");
+            setPage(1);
+          }}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
             stageFilter === "ALL"
               ? "bg-zinc-900 text-white"
@@ -77,7 +83,10 @@ export function ProjectPhotosPanel({
             <button
               key={st}
               type="button"
-              onClick={() => setStageFilter(st)}
+              onClick={() => {
+                setStageFilter(st);
+                setPage(1);
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                 stageFilter === st
                   ? "bg-zinc-900 text-white"
@@ -102,8 +111,9 @@ export function ProjectPhotosPanel({
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((photo) => (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {paginateItems(filtered, page, pageSize).map((photo) => (
             <div
               key={photo.id}
               className="overflow-hidden rounded-xl border border-zinc-200 bg-white"
@@ -158,6 +168,17 @@ export function ProjectPhotosPanel({
               </div>
             </div>
           ))}
+          </div>
+          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+            <Pagination
+              totalItems={filtered.length}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[12, 24, 48]}
+            />
+          </div>
         </div>
       )}
     </div>

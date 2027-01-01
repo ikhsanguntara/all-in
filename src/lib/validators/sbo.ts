@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DELIVERY_ITEM_CONDITIONS } from "@/lib/constants";
+import { SBO_ITEM_CONDITIONS } from "@/lib/constants";
 
 const optionalDateSchema = z
   .string()
@@ -20,8 +20,13 @@ export const createSboItemSchema = z.object({
     .min(2, "Nama barang SBO minimal 2 karakter")
     .max(120, "Nama barang maksimal 120 karakter"),
   qty: z.coerce
-    .number({ message: "Qty harus berupa angka" })
-    .positive("Qty harus lebih dari 0"),
+    .number({ message: "Qty rencana harus berupa angka" })
+    .positive("Qty rencana harus lebih dari 0"),
+  receivedQty: z.coerce
+    .number({ message: "Qty diterima harus berupa angka" })
+    .min(0, "Qty diterima tidak boleh negatif")
+    .optional()
+    .default(0),
   unit: z
     .string()
     .trim()
@@ -36,8 +41,8 @@ export const createSboItemSchema = z.object({
     .transform((v) => (v ? v : null)),
   receivedDate: optionalDateSchema,
   condition: z
-    .enum(DELIVERY_ITEM_CONDITIONS, { message: "Kondisi barang tidak valid" })
-    .default("OK"),
+    .enum(SBO_ITEM_CONDITIONS, { message: "Kondisi barang tidak valid" })
+    .default("NOT_RECEIVED"),
   note: z
     .string()
     .trim()
@@ -50,7 +55,27 @@ export const createSboItemSchema = z.object({
 export const updateSboItemSchema = z.object({
   projectId: z.string().min(1, "projectId wajib diisi"),
   sboItemId: z.string().min(1, "ID item SBO wajib diisi"),
-  condition: z.enum(DELIVERY_ITEM_CONDITIONS, {
+  itemName: z
+    .string()
+    .trim()
+    .min(2, "Nama barang SBO minimal 2 karakter")
+    .max(120, "Nama barang maksimal 120 karakter")
+    .optional(),
+  qty: z.coerce
+    .number({ message: "Qty rencana harus berupa angka" })
+    .positive("Qty rencana harus lebih dari 0")
+    .optional(),
+  receivedQty: z.coerce
+    .number({ message: "Qty diterima harus berupa angka" })
+    .min(0, "Qty diterima tidak boleh negatif")
+    .optional(),
+  unit: z
+    .string()
+    .trim()
+    .min(1, "Satuan wajib diisi")
+    .max(30, "Satuan maksimal 30 karakter")
+    .optional(),
+  condition: z.enum(SBO_ITEM_CONDITIONS, {
     message: "Kondisi barang tidak valid",
   }),
   clientDoNumber: z
@@ -60,6 +85,7 @@ export const updateSboItemSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v ? v : null)),
+  receivedDate: optionalDateSchema,
   note: z
     .string()
     .trim()
