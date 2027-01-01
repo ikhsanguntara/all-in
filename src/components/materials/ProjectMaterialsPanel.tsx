@@ -15,6 +15,7 @@ import {
   History,
   Loader2,
   Package,
+  Pencil,
   Plus,
   Printer,
   Trash2,
@@ -29,6 +30,7 @@ import {
   markDeliveryReadyAction,
   receiveDeliveryAction,
   shipDeliveryAction,
+  updateDeliveryAction,
 } from "@/app/actions/deliveries";
 import { Modal } from "@/components/shared/Modal";
 import { PhotoUploader } from "@/components/shared/PhotoUploader";
@@ -108,6 +110,7 @@ export interface DeliveryItemInfo {
   sourceType: DeliveryItemSource;
   materialId: string | null;
   workshopItemId: string | null;
+  inventoryItemId: string | null;
   workshopStatus: WorkshopItemStatus | null;
   sku: string;
   materialName: string;
@@ -210,6 +213,9 @@ export function ProjectMaterialsPanel({
   const [detailDeliveryId, setDetailDeliveryId] = useState<string | null>(null);
 
   const [showNewDelivery, setShowNewDelivery] = useState(false);
+  const [editingDelivery, setEditingDelivery] = useState<DeliveryRow | null>(
+    null
+  );
   const [scheduledDate, setScheduledDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
@@ -322,10 +328,103 @@ export function ProjectMaterialsPanel({
     }));
   }
 
-  function handleCreateDelivery(e: React.FormEvent) {
+  function openCreateDeliveryModal(customDraft?: DraftDeliveryRow[]) {
+    setEditingDelivery(null);
+    setScheduledDate(new Date().toISOString().slice(0, 10));
+    setLoadingSlot("22:00-00:00");
+    setGatePassStatus("NOT_NEEDED");
+    setNotes("");
+    if (customDraft) {
+      setDraftItems(customDraft);
+    } else if (catalogMaterials[0]) {
+      setDraftItems([
+        {
+          sourceType: "MATERIAL",
+          materialId: catalogMaterials[0].id,
+          workshopItemId: "",
+          inventoryItemId: "",
+          itemCode: "",
+          itemName: "",
+          itemUnit: catalogMaterials[0].unit,
+          supplyBy: "CONTRACTOR",
+          qty: "1",
+          note: "",
+        },
+      ]);
+    } else {
+      setDraftItems([
+        {
+          sourceType: "CUSTOM",
+          materialId: "",
+          workshopItemId: "",
+          inventoryItemId: "",
+          itemCode: "",
+          itemName: "",
+          itemUnit: unitOptions[0] ?? "pcs",
+          supplyBy: "OWNER_SBO",
+          qty: "1",
+          note: "",
+        },
+      ]);
+    }
+    setShowNewDelivery(true);
+  }
+
+  function openEditDeliveryModal(delivery: DeliveryRow) {
+    setEditingDelivery(delivery);
+    setScheduledDate(delivery.scheduledDate.slice(0, 10));
+    setLoadingSlot(delivery.loadingSlot ?? "");
+    setGatePassStatus(delivery.gatePassStatus);
+    setNotes(delivery.notes ?? "");
+    setDraftItems(
+      delivery.items.map((item) => ({
+        sourceType: item.sourceType,
+        materialId: item.materialId ?? catalogMaterials[0]?.id ?? "",
+        workshopItemId: item.workshopItemId ?? workshopItems[0]?.id ?? "",
+        inventoryItemId: item.inventoryItemId ?? inventoryItems[0]?.id ?? "",
+        itemCode: item.sku === "-" ? "" : item.sku,
+        itemName: item.materialName === "-" ? "" : item.materialName,
+        itemUnit: item.unit || unitOptions[0] || "pcs",
+        supplyBy: item.supplyBy,
+        qty: String(item.qty),
+        note: item.note ?? "",
+      }))
+    );
+    setShowNewDelivery(true);
+  }
+
+  function handleSaveDelivery(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
     startTransition(async () => {
+      if (editingDelivery) {
+        const res = await updateDeliveryAction({
+          projectId,
+          deliveryId: editingDelivery.id,
+          scheduledDate,
+          loadingSlot,
+          gatePassStatus,
+          notes,
+          items: draftItems,
+        });
+        if (!res.success || !res.data) {
+          setFeedback({
+            type: "error",
+            message: res.error ?? "Gagal memperbarui jadwal pengiriman.",
+          });
+          return;
+        }
+        setShowNewDelivery(false);
+        setEditingDelivery(null);
+        setNotes("");
+        setFeedback({
+          type: "success",
+          message: `Detail item jadwal ${res.data.deliveryCode} berhasil diperbarui.`,
+        });
+        router.refresh();
+        return;
+      }
+
       const res = await createDeliveryAction({
         projectId,
         scheduledDate,
@@ -609,7 +708,7 @@ export function ProjectMaterialsPanel({
             {canScheduleDelivery && (
               <button
                 type="button"
-                onClick={() => setShowNewDelivery(true)}
+                onClick={() => openCreateDeliveryModal()}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-900"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -708,8 +807,8 @@ export function ProjectMaterialsPanel({
             {canScheduleDelivery && readyToShip.length > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  setDraftItems(
+                onClick={() =>
+                  openCreateDeliveryModal(
                     readyToShip.map((w) => ({
                       sourceType: "WORKSHOP",
                       materialId: "",
@@ -722,9 +821,8 @@ export function ProjectMaterialsPanel({
                       qty: String(w.qty),
                       note: "",
                     }))
-                  );
-                  setShowNewDelivery(true);
-                }}
+                  )
+                }
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 text-white px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-900"
               >
                 <CalendarPlus className="h-3.5 w-3.5" />
@@ -735,15 +833,26 @@ export function ProjectMaterialsPanel({
         );
       })()}
 
-      {/* Modal Buat Jadwal Pengiriman (PM) */}
+      {/* Modal Buat / Edit Jadwal Pengiriman */}
       <Modal
-        open={showNewDelivery && canScheduleDelivery}
-        onClose={() => setShowNewDelivery(false)}
-        title="Buat Jadwal Pengiriman (PM)"
-        subtitle="Tentukan tanggal kirim dan daftar barang. Surat Jalan akan diterbitkan oleh tim Gudang."
+        open={showNewDelivery && (canScheduleDelivery || Boolean(editingDelivery))}
+        onClose={() => {
+          setShowNewDelivery(false);
+          setEditingDelivery(null);
+        }}
+        title={
+          editingDelivery
+            ? `Edit Jadwal Pengiriman — ${editingDelivery.deliveryCode}`
+            : "Buat Jadwal Pengiriman (PM)"
+        }
+        subtitle={
+          editingDelivery
+            ? "Ubah tanggal atau detail item yang dikirim sebelum status berubah menjadi Terkirim."
+            : "Tentukan tanggal kirim dan daftar barang. Surat Jalan akan diterbitkan oleh tim Gudang."
+        }
         size="2xl"
       >
-        <form onSubmit={handleCreateDelivery} className="space-y-4">
+        <form onSubmit={handleSaveDelivery} className="space-y-4">
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
@@ -1277,7 +1386,10 @@ export function ProjectMaterialsPanel({
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowNewDelivery(false)}
+              onClick={() => {
+                setShowNewDelivery(false);
+                setEditingDelivery(null);
+              }}
               className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium text-zinc-700"
             >
               Batal
@@ -1288,7 +1400,7 @@ export function ProjectMaterialsPanel({
               className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 text-white px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-900 disabled:opacity-60"
             >
               {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Jadwal Pengiriman
+              {editingDelivery ? "Simpan Perubahan" : "Simpan Jadwal Pengiriman"}
             </button>
           </div>
         </form>
@@ -1471,6 +1583,19 @@ export function ProjectMaterialsPanel({
                                   Cetak SJ
                                 </Link>
                               )}
+                              {canManageWarehouse &&
+                                (delivery.status === "REQUESTED" ||
+                                  delivery.status === "READY") && (
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() => openEditDeliveryModal(delivery)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Edit Item
+                                  </button>
+                                )}
                               {canIssueSuratJalan &&
                                 delivery.status === "REQUESTED" && (
                                   <button

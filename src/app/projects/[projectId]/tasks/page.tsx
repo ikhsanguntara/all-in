@@ -17,8 +17,7 @@ export default async function ProjectTasksPage({
   const session = await requirePageAuth();
   const { projectId } = await params;
   const { view } = await searchParams;
-  const initialView =
-    view === "gantt" || view === "kanban" || view === "table" ? view : "table";
+  const initialView = view === "gantt" || view === "table" ? view : "table";
 
   try {
     await requireProjectAccess(session, projectId);

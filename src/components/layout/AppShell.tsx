@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Columns3,
   FileSpreadsheet,
   FolderKanban,
   Hammer,
@@ -23,6 +22,7 @@ import {
   PackagePlus,
   Settings,
   SlidersHorizontal,
+  Truck,
   User,
   Users,
   Wrench,
@@ -105,17 +105,6 @@ export function AppShell({
       visible: true,
     },
     {
-      href: activeProjectId
-        ? `/projects/${activeProjectId}/tasks?view=kanban`
-        : "#",
-      label: "Kanban",
-      icon: Columns3,
-      match: () =>
-        pathname === `/projects/${activeProjectId}/tasks` &&
-        currentView === "kanban",
-      visible: true,
-    },
-    {
       href: activeProjectId ? `/projects/${activeProjectId}/tracker` : "#",
       label: "Tracker & Kurva S",
       icon: Activity,
@@ -131,9 +120,16 @@ export function AppShell({
     },
     {
       href: activeProjectId ? `/projects/${activeProjectId}/materials` : "#",
-      label: "Material & Kirim",
-      icon: PackageCheck,
+      label: "Jadwal Pengiriman",
+      icon: Truck,
       match: () => pathname === `/projects/${activeProjectId}/materials`,
+      visible: true,
+    },
+    {
+      href: activeProjectId ? `/projects/${activeProjectId}/sbo` : "#",
+      label: "Material by Owner",
+      icon: PackageCheck,
+      match: () => pathname === `/projects/${activeProjectId}/sbo`,
       visible: true,
     },
     {
@@ -222,18 +218,16 @@ export function AppShell({
       breadcrumbs.push({ label: "Overview" });
     } else if (pathname.endsWith("/tasks")) {
       const viewLabel =
-        currentView === "gantt"
-          ? "Gantt Chart"
-          : currentView === "kanban"
-            ? "Kanban"
-            : "Tabel BOQ";
+        currentView === "gantt" ? "Gantt Chart" : "Tabel BOQ";
       breadcrumbs.push({ label: viewLabel });
     } else if (pathname.endsWith("/tracker")) {
       breadcrumbs.push({ label: "Tracker & Kurva S" });
     } else if (pathname.endsWith("/preparing")) {
       breadcrumbs.push({ label: "Preparing Material" });
     } else if (pathname.endsWith("/materials")) {
-      breadcrumbs.push({ label: "Material & Kirim" });
+      breadcrumbs.push({ label: "Jadwal Pengiriman" });
+    } else if (pathname.endsWith("/sbo")) {
+      breadcrumbs.push({ label: "Material by Owner" });
     } else if (pathname.endsWith("/workshop")) {
       breadcrumbs.push({ label: "Produksi Workshop" });
     } else if (pathname.endsWith("/photos")) {

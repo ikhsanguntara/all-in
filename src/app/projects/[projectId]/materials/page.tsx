@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectMaterialsPanel } from "@/components/materials/ProjectMaterialsPanel";
-import { SboPanel } from "@/components/materials/SboPanel";
 import { ProjectTabs } from "@/components/projects/ProjectTabs";
 import { AuthError, requirePageAuth, requireProjectAccess } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -37,7 +36,6 @@ export default async function ProjectMaterialsPage({
     movements,
     workshopItems,
     inventoryItems,
-    sboItems,
     unitParams,
   ] = await Promise.all([
       db.project.findUniqueOrThrow({
@@ -83,7 +81,7 @@ export default async function ProjectMaterialsPage({
       db.attachment.findMany({
         where: {
           projectId,
-          entityType: { in: ["DELIVERY_DOC", "DELIVERY_ITEM", "SBO_ITEM"] },
+          entityType: { in: ["DELIVERY_DOC", "DELIVERY_ITEM"] },
         },
         select: {
           id: true,
@@ -125,10 +123,6 @@ export default async function ProjectMaterialsPage({
           qty: true,
           unit: true,
         },
-      }),
-      db.projectSboItem.findMany({
-        where: { projectId },
-        orderBy: { createdAt: "desc" },
       }),
       getActiveParamsByGroup("UNIT_SATUAN"),
     ]);
@@ -194,6 +188,7 @@ export default async function ProjectMaterialsPage({
               sourceType: item.sourceType,
               materialId: item.materialId,
               workshopItemId: item.workshopItemId,
+              inventoryItemId: item.inventoryItemId,
               workshopStatus: item.workshopItem?.status ?? null,
               sku: item.itemCode ?? item.material?.sku ?? "-",
               materialName: item.itemName || item.material?.name || "-",
@@ -224,29 +219,6 @@ export default async function ProjectMaterialsPage({
             createdByName: mv.createdBy.name,
             createdAt: mv.createdAt.toISOString(),
           }))}
-        />
-
-        <SboPanel
-          projectId={project.id}
-          userRole={session.user.role}
-          unitOptions={unitParams.map((p) => p.label)}
-          items={sboItems.map((s) => ({
-            id: s.id,
-            itemName: s.itemName,
-            qty: Number(s.qty),
-            unit: s.unit,
-            clientDoNumber: s.clientDoNumber,
-            receivedDate: s.receivedDate ? s.receivedDate.toISOString() : null,
-            condition: s.condition,
-            note: s.note,
-          }))}
-          attachments={attachments
-            .filter((a) => a.entityType === "SBO_ITEM")
-            .map((a) => ({
-              id: a.id,
-              entityId: a.entityId,
-              caption: a.caption,
-            }))}
         />
       </div>
     </AppShell>

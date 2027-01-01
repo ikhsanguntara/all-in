@@ -46,7 +46,7 @@ export async function createSboItemAction(
       select: { id: true },
     });
 
-    revalidatePath(`/projects/${d.projectId}/materials`);
+    revalidatePath(`/projects/${d.projectId}/sbo`);
     return { success: true, data: { id: created.id } };
   } catch (error) {
     return handleActionError(error, "sbo", "createSboItemAction");
@@ -93,7 +93,7 @@ export async function updateSboItemAction(input: {
       },
     });
 
-    revalidatePath(`/projects/${d.projectId}/materials`);
+    revalidatePath(`/projects/${d.projectId}/sbo`);
     return { success: true };
   } catch (error) {
     return handleActionError(error, "sbo", "updateSboItemAction");
@@ -121,7 +121,7 @@ export async function deleteSboItemAction(input: {
       where: { id: sboItemId, projectId },
     });
 
-    revalidatePath(`/projects/${projectId}/materials`);
+    revalidatePath(`/projects/${projectId}/sbo`);
     return { success: true };
   } catch (error) {
     return handleActionError(error, "sbo", "deleteSboItemAction");

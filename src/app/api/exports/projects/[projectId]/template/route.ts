@@ -7,6 +7,9 @@ import {
   requireRole,
 } from "@/lib/auth";
 import { MANAGER_ROLES } from "@/lib/constants";
+import { getDb } from "@/lib/db";
+import { sanitizeExcelCell } from "@/lib/formatters";
+import { buildStandardScheduleForProject } from "@/lib/standard-schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -19,27 +22,38 @@ export async function GET(
     requireRole(session, MANAGER_ROLES);
     const { projectId } = await params;
     await requireProjectAccess(session, projectId);
+    const db = getDb();
+    const project = await db.project.findUnique({
+      where: { id: projectId },
+      select: { startDate: true },
+    });
+
+    const standardRows = buildStandardScheduleForProject(
+      project?.startDate ?? new Date()
+    );
 
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Template BOQ");
+    const sheet = workbook.addWorksheet("Time Schedule Standar");
     sheet.addRow([
       "Kode Kategori",
       "Nama Kategori",
-      "Subkategori / Zona",
+      "Subkategori / Predecessor",
       "Judul Pekerjaan",
       "Bobot %",
       "Tgl Mulai (YYYY-MM-DD)",
       "Tgl Selesai (YYYY-MM-DD)",
     ]);
-    sheet.addRow([
-      "A",
-      "Pekerjaan Persiapan",
-      "Area Depan",
-      "Pemasangan Hoarding & Proteksi Lantai",
-      15,
-      "2026-01-01",
-      "2026-01-05",
-    ]);
+    for (const row of standardRows) {
+      sheet.addRow([
+        sanitizeExcelCell(row.categoryCode),
+        sanitizeExcelCell(row.categoryName),
+        sanitizeExcelCell(row.subCategoryName ?? ""),
+        sanitizeExcelCell(row.title),
+        row.weight ?? 0,
+        row.startDate,
+        row.endDate,
+      ]);
+    }
 
     const buffer = await workbook.xlsx.writeBuffer();
     return new NextResponse(buffer, {

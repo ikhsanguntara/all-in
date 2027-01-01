@@ -33,7 +33,13 @@ export default async function ProjectImportPage({
   const db = getDb();
   const project = await db.project.findUniqueOrThrow({
     where: { id: projectId },
-    select: { id: true, name: true, mallName: true, unitCode: true },
+    select: {
+      id: true,
+      name: true,
+      mallName: true,
+      unitCode: true,
+      startDate: true,
+    },
   });
 
   return (
@@ -50,7 +56,10 @@ export default async function ProjectImportPage({
 
         <ProjectTabs projectId={project.id} userRole={session.user.role} />
 
-        <ProjectImportPanel projectId={project.id} />
+        <ProjectImportPanel
+          projectId={project.id}
+          projectStartDate={project.startDate.toISOString()}
+        />
       </div>
     </AppShell>
   );

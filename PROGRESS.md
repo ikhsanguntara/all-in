@@ -218,3 +218,18 @@ Dokumen ini mencatat hasil setiap fase/task, file acuan bersama, keputusan tekni
   - `src/components/materials/PreparingMaterialPanel.tsx`: `table-fixed` dengan 7 kolom proporsional (`Foto`, `Item & Spesifikasi`, `Location / Area`, `Supplier & PIC`, `Qty & Harga`, `Sample & Order`, `Aksi`), klik foto membuka `ImagePreviewModal`, plus `Pagination`.
   - `src/components/inventory/InventoryPanel.tsx`, `src/components/catalog/MaterialCatalogPanel.tsx`, `src/components/workshop/WorkshopPanel.tsx`: integrasi `Pagination`.
 - **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app`; uji `paginateItems` (`PAGINATION_HELPER_OK`) & `GET /api/health` (`200`).
+
+---
+
+### Master Template Time Schedule Standar & Kolom No di Semua Tabel (Selesai, 0 Error)
+- **Master Schedule:** `src/lib/standard-schedule.ts` (`STANDARD_SCHEDULE_ITEMS` 44 item sesuai PDF *TIME SCHEDULE STANDAR* PT. ALL INTERIOR: `PREPARATION WORKS`, `INTERIOR & SHOPFRONT WORKS`, `BUILT-IN FURNITURE`, `LOOSE FURNITURE`, `MEP WORKS`, `CLOSING & OPENING`, beserta `buildStandardScheduleForProject`).
+- **Template & Import:** `src/app/api/exports/projects/[projectId]/template/route.ts` (pre-fill 44 item standar), `src/app/api/imports/boq/route.ts` (mendukung template resmi & export MS Project `Mon 16/11/26` + `Predecessors`), `src/app/projects/[projectId]/import/page.tsx`, `src/components/tasks/ProjectImportPanel.tsx` (tombol 1-klik **Muat Time Schedule Standar** + `Pagination` + kolom `No`).
+- **Kolom `No` di Semua Tabel:** `PreparingMaterialPanel.tsx`, `InventoryPanel.tsx`, `MaterialCatalogPanel.tsx`, `WorkshopPanel.tsx`, `ProjectMaterialsPanel.tsx`, `ProjectTasksPanel.tsx`, `ProjectTrackerPanel.tsx`, `UserManagementPanel.tsx`.
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app`; uji `buildStandardScheduleForProject` (`STANDARD_SCHEDULE_OK`) & `GET /api/health` (`200`).
+
+---
+
+### Upload Langsung PDF Time Schedule MS Project (Selesai, 0 Error)
+- **Dependency & Konfigurasi:** `package.json` (`pdf-parse@1.1.1`), `next.config.ts` (`serverExternalPackages: ['sharp', 'pdf-parse']`), `src/types/pdf-parse.d.ts`.
+- **Parser & UI:** `src/app/api/imports/boq/route.ts` (deteksi `.pdf`, ekstrak teks via `pdf-parse`, tangani baris judul yang terbungkus ke baris berikutnya, kelompokkan kategori `WORKS`/`FURNITURE`/`CLOSING & OPENING`, simpan `Predecessor` & durasi), `src/components/tasks/ProjectImportPanel.tsx` (`accept=".xlsx,.pdf"`).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app`; uji parser PDF (`PDF_SCHEDULE_PARSER_OK`) & `GET /api/health` (`200`).

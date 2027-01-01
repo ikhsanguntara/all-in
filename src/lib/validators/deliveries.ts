@@ -154,6 +154,10 @@ export const deliveryActionIdSchema = z.object({
   deliveryId: z.string().min(1, "deliveryId wajib diisi"),
 });
 
+export const updateDeliverySchema = createDeliverySchema.extend({
+  deliveryId: z.string().min(1, "deliveryId wajib diisi"),
+});
+
 export const issueSuratJalanSchema = z.object({
   projectId: z.string().min(1, "projectId wajib diisi"),
   deliveryId: z.string().min(1, "deliveryId wajib diisi"),

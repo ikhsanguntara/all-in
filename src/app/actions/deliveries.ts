@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
+import type { z } from "zod";
 import { type ActionResult, handleActionError } from "@/lib/action-utils";
 import { requireAuth, requireProjectAccess, requireRole } from "@/lib/auth";
 import {
@@ -22,6 +23,7 @@ import {
   issueSuratJalanSchema,
   receiveDeliverySchema,
   shipDeliverySchema,
+  updateDeliverySchema,
 } from "@/lib/validators/deliveries";
 
 export async function adjustCentralStockAction(input: {
@@ -211,6 +213,120 @@ export async function adjustProjectStockAction(input: {
   }
 }
 
+type DeliveryInputItem = z.infer<typeof createDeliverySchema>["items"][number];
+
+async function resolveDeliveryItems(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  items: DeliveryInputItem[]
+) {
+  const materialIds = items
+    .filter((i) => i.sourceType === "MATERIAL" && i.materialId)
+    .map((i) => i.materialId as string);
+  const workshopIds = items
+    .filter((i) => i.sourceType === "WORKSHOP" && i.workshopItemId)
+    .map((i) => i.workshopItemId as string);
+  const inventoryIds = items
+    .filter((i) => i.sourceType === "INVENTORY" && i.inventoryItemId)
+    .map((i) => i.inventoryItemId as string);
+
+  const [materials, workshopItems, inventoryItems] = await Promise.all([
+    materialIds.length > 0
+      ? tx.material.findMany({
+          where: { id: { in: materialIds }, isActive: true },
+          select: { id: true, sku: true, name: true, unit: true },
+        })
+      : [],
+    workshopIds.length > 0
+      ? tx.workshopItem.findMany({
+          where: { id: { in: workshopIds }, projectId },
+          select: { id: true, code: true, name: true, unit: true },
+        })
+      : [],
+    inventoryIds.length > 0
+      ? tx.inventoryItem.findMany({
+          where: { id: { in: inventoryIds }, isActive: true },
+          select: { id: true, code: true, name: true, unit: true },
+        })
+      : [],
+  ]);
+
+  const matMap = new Map(materials.map((m) => [m.id, m]));
+  const wsMap = new Map(workshopItems.map((w) => [w.id, w]));
+  const invMap = new Map(inventoryItems.map((inv) => [inv.id, inv]));
+
+  return items.map((item) => {
+    if (item.sourceType === "MATERIAL") {
+      const mat = item.materialId ? matMap.get(item.materialId) : null;
+      if (!mat) {
+        throw new Error("MATERIAL_TIDAK_VALID");
+      }
+      return {
+        sourceType: "MATERIAL" as const,
+        materialId: mat.id,
+        workshopItemId: null,
+        inventoryItemId: null,
+        itemCode: mat.sku,
+        itemName: mat.name,
+        itemUnit: mat.unit,
+        supplyBy: item.supplyBy,
+        qty: item.qty,
+        note: item.note,
+      };
+    }
+    if (item.sourceType === "WORKSHOP") {
+      const ws = item.workshopItemId ? wsMap.get(item.workshopItemId) : null;
+      if (!ws) {
+        throw new Error("WORKSHOP_TIDAK_VALID");
+      }
+      return {
+        sourceType: "WORKSHOP" as const,
+        materialId: null,
+        workshopItemId: ws.id,
+        inventoryItemId: null,
+        itemCode: ws.code,
+        itemName: ws.name,
+        itemUnit: ws.unit,
+        supplyBy: item.supplyBy,
+        qty: item.qty,
+        note: item.note,
+      };
+    }
+    if (item.sourceType === "INVENTORY") {
+      const inv = item.inventoryItemId
+        ? invMap.get(item.inventoryItemId)
+        : null;
+      if (!inv) {
+        throw new Error("INVENTORY_TIDAK_VALID");
+      }
+      return {
+        sourceType: "INVENTORY" as const,
+        materialId: null,
+        workshopItemId: null,
+        inventoryItemId: inv.id,
+        itemCode: inv.code,
+        itemName: inv.name,
+        itemUnit: inv.unit,
+        supplyBy: item.supplyBy,
+        qty: item.qty,
+        note: item.note,
+      };
+    }
+    return {
+      sourceType: "CUSTOM" as const,
+      materialId: null,
+      workshopItemId: null,
+      inventoryItemId: null,
+      itemCode: item.itemCode ?? "MANUAL",
+      itemName: item.itemName ?? "",
+      itemUnit: item.itemUnit ?? "pcs",
+      supplyBy: item.supplyBy,
+      qty: item.qty,
+      note: item.note,
+    };
+  });
+}
+
 export async function createDeliveryAction(
   input: Record<string, unknown>
 ): Promise<ActionResult<{ id: string; deliveryCode: string }>> {
@@ -238,109 +354,11 @@ export async function createDeliveryAction(
 
     const created = await db.$transaction(
       async (tx) => {
-        const materialIds = data.items
-          .filter((i) => i.sourceType === "MATERIAL" && i.materialId)
-          .map((i) => i.materialId as string);
-        const workshopIds = data.items
-          .filter((i) => i.sourceType === "WORKSHOP" && i.workshopItemId)
-          .map((i) => i.workshopItemId as string);
-        const inventoryIds = data.items
-          .filter((i) => i.sourceType === "INVENTORY" && i.inventoryItemId)
-          .map((i) => i.inventoryItemId as string);
-
-        const [materials, workshopItems, inventoryItems] = await Promise.all([
-          materialIds.length > 0
-            ? tx.material.findMany({
-                where: { id: { in: materialIds }, isActive: true },
-                select: { id: true, sku: true, name: true, unit: true },
-              })
-            : [],
-          workshopIds.length > 0
-            ? tx.workshopItem.findMany({
-                where: { id: { in: workshopIds }, projectId: data.projectId },
-                select: { id: true, code: true, name: true, unit: true },
-              })
-            : [],
-          inventoryIds.length > 0
-            ? tx.inventoryItem.findMany({
-                where: { id: { in: inventoryIds }, isActive: true },
-                select: { id: true, code: true, name: true, unit: true },
-              })
-            : [],
-        ]);
-
-        const matMap = new Map(materials.map((m) => [m.id, m]));
-        const wsMap = new Map(workshopItems.map((w) => [w.id, w]));
-        const invMap = new Map(inventoryItems.map((inv) => [inv.id, inv]));
-
-        const resolvedItems = data.items.map((item) => {
-          if (item.sourceType === "MATERIAL") {
-            const mat = item.materialId ? matMap.get(item.materialId) : null;
-            if (!mat) {
-              throw new Error("MATERIAL_TIDAK_VALID");
-            }
-            return {
-              sourceType: "MATERIAL" as const,
-              materialId: mat.id,
-              workshopItemId: null,
-              itemCode: mat.sku,
-              itemName: mat.name,
-              itemUnit: mat.unit,
-              supplyBy: item.supplyBy,
-              qty: item.qty,
-              note: item.note,
-            };
-          }
-          if (item.sourceType === "WORKSHOP") {
-            const ws = item.workshopItemId ? wsMap.get(item.workshopItemId) : null;
-            if (!ws) {
-              throw new Error("WORKSHOP_TIDAK_VALID");
-            }
-            return {
-              sourceType: "WORKSHOP" as const,
-              materialId: null,
-              workshopItemId: ws.id,
-              inventoryItemId: null,
-              itemCode: ws.code,
-              itemName: ws.name,
-              itemUnit: ws.unit,
-              supplyBy: item.supplyBy,
-              qty: item.qty,
-              note: item.note,
-            };
-          }
-          if (item.sourceType === "INVENTORY") {
-            const inv = item.inventoryItemId
-              ? invMap.get(item.inventoryItemId)
-              : null;
-            if (!inv) {
-              throw new Error("INVENTORY_TIDAK_VALID");
-            }
-            return {
-              sourceType: "INVENTORY" as const,
-              materialId: null,
-              workshopItemId: null,
-              inventoryItemId: inv.id,
-              itemCode: inv.code,
-              itemName: inv.name,
-              itemUnit: inv.unit,
-              supplyBy: item.supplyBy,
-              qty: item.qty,
-              note: item.note,
-            };
-          }
-          return {
-            sourceType: "CUSTOM" as const,
-            materialId: null,
-            workshopItemId: null,
-            itemCode: item.itemCode ?? "MANUAL",
-            itemName: item.itemName ?? "",
-            itemUnit: item.itemUnit ?? "pcs",
-            supplyBy: item.supplyBy,
-            qty: item.qty,
-            note: item.note,
-          };
-        });
+        const resolvedItems = await resolveDeliveryItems(
+          tx,
+          data.projectId,
+          data.items
+        );
 
         const lastDelivery = await tx.delivery.findFirst({
           where: { deliveryCode: { startsWith: ymPrefix } },
@@ -401,8 +419,118 @@ export async function createDeliveryAction(
       if (error.message === "WORKSHOP_TIDAK_VALID") {
         return { success: false, error: "Item workshop tidak ditemukan pada proyek ini." };
       }
+      if (error.message === "INVENTORY_TIDAK_VALID") {
+        return { success: false, error: "Alat kerja inventaris tidak ditemukan atau nonaktif." };
+      }
     }
     return handleActionError(error, "deliveries", "createDeliveryAction");
+  }
+}
+
+export async function updateDeliveryAction(
+  input: Record<string, unknown>
+): Promise<ActionResult<{ id: string; deliveryCode: string }>> {
+  try {
+    const session = await requireAuth();
+    requireRole(session, WAREHOUSE_ROLES);
+
+    const parsed = updateDeliverySchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: "Data pembaruan jadwal pengiriman tidak valid.",
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      };
+    }
+
+    const data = parsed.data;
+    await requireProjectAccess(session, data.projectId);
+    const db = getDb();
+
+    const updated = await db.$transaction(
+      async (tx) => {
+        const existing = await tx.delivery.findFirst({
+          where: { id: data.deliveryId, projectId: data.projectId },
+          select: { id: true, deliveryCode: true, status: true },
+        });
+        if (!existing) {
+          throw new Error("DELIVERY_NOT_FOUND");
+        }
+        if (
+          existing.status !== "REQUESTED" &&
+          existing.status !== "READY"
+        ) {
+          throw new Error("DELIVERY_LOCKED");
+        }
+
+        const resolvedItems = await resolveDeliveryItems(
+          tx,
+          data.projectId,
+          data.items
+        );
+
+        await tx.deliveryItem.deleteMany({
+          where: { deliveryId: existing.id },
+        });
+
+        const delivery = await tx.delivery.update({
+          where: { id: existing.id },
+          data: {
+            scheduledDate: data.scheduledDate,
+            loadingSlot: data.loadingSlot,
+            gatePassStatus: data.gatePassStatus,
+            notes: data.notes,
+            items: {
+              create: resolvedItems,
+            },
+          },
+          select: { id: true, deliveryCode: true },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            projectId: data.projectId,
+            entityType: "DELIVERY",
+            entityId: delivery.id,
+            action: "UPDATE",
+            newValue: {
+              deliveryCode: delivery.deliveryCode,
+              itemCount: resolvedItems.length,
+            },
+            userId: session.user.id,
+          },
+        });
+
+        return delivery;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    );
+
+    revalidatePath(`/projects/${data.projectId}/materials`);
+    return { success: true, data: updated };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "DELIVERY_NOT_FOUND") {
+        return { success: false, error: "Jadwal pengiriman tidak ditemukan." };
+      }
+      if (error.message === "DELIVERY_LOCKED") {
+        return {
+          success: false,
+          error:
+            "Jadwal yang sudah berstatus Terkirim, Diterima, atau Dibatalkan tidak dapat diedit.",
+        };
+      }
+      if (error.message === "MATERIAL_TIDAK_VALID") {
+        return { success: false, error: "Material katalog tidak ditemukan atau nonaktif." };
+      }
+      if (error.message === "WORKSHOP_TIDAK_VALID") {
+        return { success: false, error: "Item workshop tidak ditemukan pada proyek ini." };
+      }
+      if (error.message === "INVENTORY_TIDAK_VALID") {
+        return { success: false, error: "Alat kerja inventaris tidak ditemukan atau nonaktif." };
+      }
+    }
+    return handleActionError(error, "deliveries", "updateDeliveryAction");
   }
 }
 

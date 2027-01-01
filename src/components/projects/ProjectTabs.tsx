@@ -49,8 +49,14 @@ export function ProjectTabs({ projectId, userRole }: ProjectTabsProps) {
     },
     {
       href: `/projects/${projectId}/materials`,
-      label: "Material & Kirim",
+      label: "Jadwal Pengiriman",
       icon: PackageCheck,
+      visible: true,
+    },
+    {
+      href: `/projects/${projectId}/sbo`,
+      label: "Material by Owner",
+      icon: PackagePlus,
       visible: true,
     },
     {

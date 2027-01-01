@@ -10,6 +10,7 @@ import {
 
 const optionalNum = z
   .union([z.number(), z.string(), z.null(), z.undefined()])
+  .optional()
   .transform((v) => {
     if (v === null || v === undefined || v === "") return null;
     const n = Number(v);
@@ -18,41 +19,50 @@ const optionalNum = z
 
 const optionalDate = z
   .union([z.string(), z.date(), z.null(), z.undefined()])
+  .optional()
   .transform((v) => {
     if (!v) return null;
     const d = v instanceof Date ? v : new Date(v);
     return Number.isNaN(d.getTime()) ? null : d;
   });
 
-export const createTaskSchema = z
-  .object({
-    projectId: z.string().min(1),
-    workerId: z.string().optional().nullable().transform((v) => v || null),
-    orderNo: z.coerce.number().int().min(1).default(1),
-    categoryCode: z.string().trim().max(20).optional().nullable().transform((v) => v || null),
-    categoryName: z.string().trim().min(1, "Nama kategori wajib diisi").max(120),
-    categorySortIndex: z.coerce.number().int().min(0).default(1),
-    subCategoryName: z.string().trim().max(120).optional().nullable().transform((v) => v || null),
-    origin: z.enum(TASK_ORIGINS).default("BASE"),
-    supplyBy: z.enum(SUPPLY_BY_OPTIONS).default("CONTRACTOR"),
-    targetArrivalDate: optionalDate,
-    title: z.string().trim().min(2, "Judul pekerjaan wajib diisi").max(200),
-    notes: z.string().trim().max(500).optional().nullable().transform((v) => v || null),
-    volume: optionalNum,
-    unit: z.string().trim().max(30).optional().nullable().transform((v) => v || null),
-    weight: optionalNum,
-    startDate: z.coerce.date({ message: "Tanggal mulai tidak valid" }),
-    endDate: z.coerce.date({ message: "Tanggal selesai tidak valid" }),
-    status: z.enum(TASK_STATUSES).default("BACKLOG"),
+const taskBaseSchema = z.object({
+  projectId: z.string().min(1),
+  workerId: z.string().optional().nullable().transform((v) => v || null),
+  orderNo: z.coerce.number().int().min(1).default(1),
+  categoryCode: z.string().trim().max(20).optional().nullable().transform((v) => v || null),
+  categoryName: z.string().trim().min(1, "Nama kategori wajib diisi").max(120),
+  categorySortIndex: z.coerce.number().int().min(0).default(1),
+  subCategoryName: z.string().trim().max(120).optional().nullable().transform((v) => v || null),
+  origin: z.enum(TASK_ORIGINS).default("BASE"),
+  supplyBy: z.enum(SUPPLY_BY_OPTIONS).default("CONTRACTOR"),
+  targetArrivalDate: optionalDate,
+  title: z.string().trim().min(2, "Judul pekerjaan wajib diisi").max(200),
+  notes: z.string().trim().max(500).optional().nullable().transform((v) => v || null),
+  volume: optionalNum,
+  unit: z.string().trim().max(30).optional().nullable().transform((v) => v || null),
+  weight: optionalNum,
+  startDate: z.coerce.date({ message: "Tanggal mulai tidak valid" }),
+  endDate: z.coerce.date({ message: "Tanggal selesai tidak valid" }),
+  status: z.enum(TASK_STATUSES).default("BACKLOG"),
+});
+
+export const createTaskSchema = taskBaseSchema.refine(
+  (d) => d.endDate >= d.startDate,
+  {
+    message: "Tanggal selesai tugas harus >= tanggal mulai",
+    path: ["endDate"],
+  }
+);
+
+export const updateTaskSchema = taskBaseSchema
+  .extend({
+    id: z.string().min(1),
   })
   .refine((d) => d.endDate >= d.startDate, {
     message: "Tanggal selesai tugas harus >= tanggal mulai",
     path: ["endDate"],
   });
-
-export const updateTaskSchema = createTaskSchema.safeExtend({
-  id: z.string().min(1),
-});
 
 export const moveKanbanTaskSchema = z.object({
   projectId: z.string().min(1),
@@ -99,7 +109,14 @@ export const createShiftLogSchema = z.object({
   blockers: z.string().trim().max(500).optional().nullable().transform((v) => v || null),
 });
 
+const importTaskRowSchema = taskBaseSchema
+  .omit({ projectId: true })
+  .refine((d) => d.endDate >= d.startDate, {
+    message: "Tanggal selesai tugas harus >= tanggal mulai",
+    path: ["endDate"],
+  });
+
 export const importTasksBatchSchema = z.object({
   projectId: z.string().min(1),
-  tasks: z.array(createTaskSchema.omit({ projectId: true })).min(1, "Minimal 1 baris tugas"),
+  tasks: z.array(importTaskRowSchema).min(1, "Minimal 1 baris tugas"),
 });
