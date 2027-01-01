@@ -144,12 +144,16 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
         </span>
       </div>
 
-      {/* 1 Container Scroll untuk Sticky Kiri & Sticky Atas */}
-      <div className="max-h-[600px] overflow-auto rounded-xl border border-zinc-200 bg-zinc-100">
+      <p className="text-[11px] text-zinc-500 md:hidden">
+        Geser tabel ke kanan untuk melihat timeline minggu, atau ketuk pekerjaan untuk update progres.
+      </p>
+
+      {/* 1 Container Scroll untuk Sticky Kiri (Desktop) & Sticky Atas */}
+      <div className="max-h-[600px] overflow-auto touch-pan-x touch-pan-y rounded-xl border border-zinc-200 bg-zinc-100">
         <table className="w-full border-collapse text-xs">
           <thead className="sticky top-0 z-20 bg-white text-zinc-700">
             <tr>
-              <th className="sticky left-0 z-30 min-w-[280px] max-w-[340px] border-b border-r border-zinc-200 bg-white px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-700">
+              <th className="w-[185px] min-w-[185px] max-w-[185px] border-b border-r border-zinc-200 bg-white px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-700 md:sticky md:left-0 md:z-30 md:w-[300px] md:min-w-[280px] md:max-w-[340px] md:px-4">
                 Daftar Pekerjaan
               </th>
               {weeks.map((w, idx) => (
@@ -189,7 +193,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                     onClick={() => toggleExpand(row.id)}
                     className="cursor-pointer bg-white font-semibold text-zinc-900 hover:bg-zinc-100"
                   >
-                    <td className="sticky left-0 z-10 border-r border-zinc-200 bg-white px-3 py-2.5">
+                    <td className="w-[185px] max-w-[185px] border-r border-zinc-200 bg-white px-3 py-2.5 md:sticky md:left-0 md:z-10 md:w-[300px] md:max-w-[340px]">
                       <div className="flex items-center gap-2">
                         {row.isExpanded ? (
                           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-900" />
@@ -216,7 +220,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                     onClick={() => toggleExpand(row.id)}
                     className="cursor-pointer bg-white font-medium text-zinc-900/90 hover:bg-zinc-50"
                   >
-                    <td className="sticky left-0 z-10 border-r border-zinc-200 bg-zinc-100/95 py-2 pl-7 pr-3">
+                    <td className="w-[185px] max-w-[185px] border-r border-zinc-200 bg-zinc-100/95 py-2 pl-4 pr-3 md:sticky md:left-0 md:z-10 md:w-[300px] md:max-w-[340px] md:pl-7">
                       <div className="flex items-center gap-1.5">
                         {row.isExpanded ? (
                           <ChevronDown className="h-3 w-3 shrink-0 text-zinc-900" />
@@ -243,7 +247,7 @@ export function GanttChart({ tasks, weeks, onSelectTask }: GanttChartProps) {
                   onClick={() => onSelectTask(task)}
                   className="cursor-pointer hover:bg-zinc-100/50"
                 >
-                  <td className="sticky left-0 z-10 border-r border-zinc-200 bg-zinc-100 py-2 pl-10 pr-3">
+                  <td className="w-[185px] max-w-[185px] border-r border-zinc-200 bg-zinc-100 py-2 pl-5 pr-2.5 md:sticky md:left-0 md:z-10 md:w-[300px] md:max-w-[340px] md:pl-10 md:pr-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-zinc-800">
                         {task.title}

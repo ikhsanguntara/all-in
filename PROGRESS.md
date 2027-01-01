@@ -233,3 +233,18 @@ Dokumen ini mencatat hasil setiap fase/task, file acuan bersama, keputusan tekni
 - **Dependency & Konfigurasi:** `package.json` (`pdf-parse@1.1.1`), `next.config.ts` (`serverExternalPackages: ['sharp', 'pdf-parse']`), `src/types/pdf-parse.d.ts`.
 - **Parser & UI:** `src/app/api/imports/boq/route.ts` (deteksi `.pdf`, ekstrak teks via `pdf-parse`, tangani baris judul yang terbungkus ke baris berikutnya, kelompokkan kategori `WORKS`/`FURNITURE`/`CLOSING & OPENING`, simpan `Predecessor` & durasi), `src/components/tasks/ProjectImportPanel.tsx` (`accept=".xlsx,.pdf"`).
 - **Verifikasi:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (0 error, 32 routes); `docker compose up -d --build app`; uji parser PDF (`PDF_SCHEDULE_PARSER_OK`) & `GET /api/health` (`200`).
+
+
+---
+
+### Menu Reset Password Mandiri Setelah Login (Selesai, 0 Error)
+- **Validator & Server Action:** `src/lib/validators/auth.ts` (`changeOwnPasswordSchema` — validasi password saat ini, minimal 8 karakter, konfirmasi cocok, serta tidak sama dengan password lama) dan `src/app/actions/auth.ts` (`changeOwnPasswordAction` dengan `requireAuth()`, verifikasi `bcrypt.compare`, update `passwordHash` dalam `db.$transaction`, serta catat `AuditLog` `SELF_RESET_PASSWORD`).
+- **UI & Navigasi:** `src/components/auth/ChangePasswordModal.tsx` (modal berbasis `Modal` dengan toggle lihat/sembunyikan password, error inline, & feedback sukses) dan `src/components/layout/AppShell.tsx` (tombol **Ganti Password** di footer sidebar & topbar untuk semua role di desktop maupun mobile `375px`).
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint` (0 error), `npm run build` (0 error, 35 routes); `docker compose up -d --build app`; uji end-to-end di browser `http://localhost:3000` (login Supervisor, uji error password saat ini salah, uji sukses ubah password, logout & login dengan password baru, kembalikan ke `AllInterior2026!`, dan cek viewport mobile `375px` tanpa overflow).
+
+
+---
+
+### Perbaikan Mode Mobile (Slide-Over Sidebar Drawer) & Audit UI/UX `375px` (Selesai, 0 Error)
+- **Komponen:** `src/components/layout/AppShell.tsx` — menambahkan tombol hamburger (`Menu` icon, `md:hidden`) pada topbar untuk semua role serta *slide-over* sidebar drawer (`fixed inset-0 z-50 md:hidden`) yang menampilkan seluruh `mainLinks`, `Menu Proyek`, `Perusahaan`, profil user, **Ganti Password**, dan **Keluar**, dengan penutupan via tombol `X`, backdrop, atau `Escape`.
+- **Verifikasi:** `npx tsc --noEmit`, `npm run lint` (0 error), `npm run build` (0 error); `docker compose up -d --build app`; uji browser mobile `375x812` untuk role `PM` & `SUPERVISOR` pada `/dashboard`, `Overview`, `Propose Kebutuhan` (+ modal `+ Ajukan Kebutuhan`), `Jadwal Pengiriman` (+ modal `+ Buat Jadwal Pengiriman`), `Material by Owner` (+ modal `+ Tambah Item SBO`), `Produksi Workshop`, `Dokumentasi`, dan `Log Aktivitas` — bebas horizontal overflow dan modal input tidak terpotong maupun tertutup bottom navigation.

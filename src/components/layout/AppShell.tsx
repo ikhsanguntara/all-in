@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -12,24 +12,26 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
   FileSpreadsheet,
   FolderKanban,
   Hammer,
   History,
   Images,
+  KeyRound,
   LayoutDashboard,
   LogOut,
+  Menu,
   PackageCheck,
   PackagePlus,
   Settings,
   SlidersHorizontal,
   Truck,
-  User,
   Users,
   Wrench,
+  X,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
+import { ChangePasswordModal } from "@/components/auth/ChangePasswordModal";
 import {
   ADMIN_ROLES,
   PROJECT_MENU_ROLES,
@@ -62,11 +64,21 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentView = searchParams.get("view");
   const currentTab = searchParams.get("tab");
-  const isSupervisor = user.role === "SUPERVISOR";
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobileMenuOpen]);
 
   const mainLinks = [
     {
@@ -447,35 +459,51 @@ export function AppShell({
               )}
             </div>
             {!isCollapsed && (
-              <form action={logoutAction}>
+              <div className="space-y-1.5">
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={() => setIsChangePasswordOpen(true)}
                   className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-900 hover:text-white"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Keluar
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Ganti Password
                 </button>
-              </form>
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-900 hover:text-white"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Keluar
+                  </button>
+                </form>
+              </div>
             )}
           </div>
         </aside>
 
       {/* Right Column: Sticky Topbar (Breadcrumb) + Full-Width Main */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-zinc-200 bg-zinc-100 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-100 px-3 backdrop-blur sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
-            {isSupervisor && (
-              <Link
-                href="/dashboard"
-                className="mr-1 flex shrink-0 items-center gap-2 md:hidden"
-              >
-                <img
-                  src="/logo-ai.png"
-                  alt="All Interior"
-                  className="h-6 w-6 rounded bg-black object-cover"
-                />
-              </Link>
-            )}
+            <button
+              type="button"
+              aria-label="Buka menu navigasi"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-950 md:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <Link
+              href="/dashboard"
+              className="flex shrink-0 items-center gap-2 md:hidden"
+            >
+              <img
+                src="/logo-ai.png"
+                alt="All Interior"
+                className="h-7 w-7 rounded bg-black object-cover"
+              />
+            </Link>
             <nav
               aria-label="Breadcrumb"
               className="flex min-w-0 items-center gap-1.5 text-sm"
@@ -514,13 +542,22 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="hidden rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 sm:inline-block">
               {user.name} ·{" "}
               <span className="text-zinc-900">
                 {USER_ROLE_LABELS[user.role]}
               </span>
             </span>
+            <button
+              type="button"
+              aria-label="Ganti Password"
+              onClick={() => setIsChangePasswordOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-950"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Ganti Password</span>
+            </button>
             <form action={logoutAction}>
               <button
                 type="submit"
@@ -557,73 +594,185 @@ export function AppShell({
         </nav>
 
         {/* Full-Width Content Container */}
-        <main
-          className={`w-full flex-1 p-4 sm:p-6 ${
-            isSupervisor && activeProjectId ? "pb-20 md:pb-6" : ""
-          }`}
-        >
+        <main className="w-full flex-1 p-4 sm:p-6">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Nav for SUPERVISOR inside an active project */}
-      {isSupervisor && activeProjectId && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-zinc-200 bg-white/95 backdrop-blur md:hidden">
-          <Link
-            href={`/projects/${activeProjectId}/tasks?view=gantt`}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
-              pathname.startsWith(`/projects/${activeProjectId}/tasks`)
-                ? "text-zinc-900"
-                : "text-zinc-500"
-            }`}
-          >
-            <ClipboardCheck className="h-4 w-4" />
-            Gantt
-          </Link>
-          <Link
-            href={`/projects/${activeProjectId}/preparing?tab=request`}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
-              pathname.startsWith(`/projects/${activeProjectId}/preparing`)
-                ? "text-zinc-900"
-                : "text-zinc-500"
-            }`}
-          >
-            <PackagePlus className="h-4 w-4" />
-            Ajukan
-          </Link>
-          <Link
-            href={`/projects/${activeProjectId}/materials`}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
-              pathname.startsWith(`/projects/${activeProjectId}/materials`)
-                ? "text-zinc-900"
-                : "text-zinc-500"
-            }`}
-          >
-            <PackageCheck className="h-4 w-4" />
-            Terima
-          </Link>
-          <Link
-            href={`/projects/${activeProjectId}/photos`}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
-              pathname.startsWith(`/projects/${activeProjectId}/photos`)
-                ? "text-zinc-900"
-                : "text-zinc-500"
-            }`}
-          >
-            <Images className="h-4 w-4" />
-            Galeri
-          </Link>
-          <Link
-            href="/dashboard"
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
-              pathname === "/dashboard" ? "text-zinc-900" : "text-zinc-500"
-            }`}
-          >
-            <User className="h-4 w-4" />
-            Proyek
-          </Link>
-        </nav>
+      {/* Mobile Slide-Over Sidebar Drawer */}
+      {isMobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu Navigasi"
+          className="fixed inset-0 z-50 flex md:hidden"
+        >
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-100 shadow-2xl">
+            <div className="flex h-16 items-center justify-between border-b border-zinc-800 px-4">
+              <Link
+                href="/dashboard"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 overflow-hidden"
+              >
+                <img
+                  src="/logo-ai.png"
+                  alt="All Interior"
+                  className="h-8 w-8 shrink-0 rounded-md bg-black object-cover"
+                />
+                <span className="truncate text-sm font-semibold tracking-tight text-white">
+                  All Interior Ops
+                </span>
+              </Link>
+              <button
+                type="button"
+                aria-label="Tutup menu navigasi"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-900 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+              <div className="space-y-1">
+                {mainLinks.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                        isActive
+                          ? "bg-white font-semibold text-zinc-950"
+                          : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1">
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  {activeProjectId
+                    ? "Menu Proyek"
+                    : "Menu Proyek (Pilih Proyek)"}
+                </p>
+                {projectLinks.map((item) => {
+                  const Icon = item.icon;
+                  const disabled = !activeProjectId;
+                  if (disabled) {
+                    return (
+                      <div
+                        key={item.label}
+                        className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600"
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </div>
+                    );
+                  }
+                  const isActive = item.match();
+                  return (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                        isActive
+                          ? "bg-white font-semibold text-zinc-950"
+                          : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {companyLinks.length > 0 && (
+                <div className="space-y-1 border-t border-zinc-800 pt-3">
+                  <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                    Perusahaan
+                  </p>
+                  {companyLinks.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                          isActive
+                            ? "bg-white font-semibold text-zinc-950"
+                            : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </nav>
+
+            <div className="border-t border-zinc-800 p-3">
+              <div className="mb-3 flex items-center gap-2.5 px-1">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-xs font-bold text-white">
+                  {user.name[0]?.toUpperCase() ?? "U"}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">
+                    {user.name}
+                  </p>
+                  <p className="truncate text-xs text-zinc-400">
+                    {USER_ROLE_LABELS[user.role]}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setIsChangePasswordOpen(true);
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 px-3 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-900 hover:text-white"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Ganti Password
+                </button>
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 px-3 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-900 hover:text-white"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Keluar
+                  </button>
+                </form>
+              </div>
+            </div>
+          </aside>
+        </div>
       )}
+
+      <ChangePasswordModal
+        open={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        userEmail={user.email}
+      />
     </div>
   );
 }
